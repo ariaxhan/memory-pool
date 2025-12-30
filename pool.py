@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""
+Synthesis Pool — CLI Interface
+Personal data archaeology system using synthesis pool metaphor.
+"""
+import click
+from datetime import datetime
+from pathlib import Path
+
+from models import TimestampConfidence, SourceType, DecayState, SynthesisType
+from operations import (
+    feed_memory, observe_pool, harvest_synthesis, query_memory,
+    ensure_data_files
+)
+from viz import (
+    viz_timeline_density, viz_layer_heatmap, viz_toxicity_nutrient_scatter,
+    viz_tag_cooccurrence, viz_synthesis_network, viz_all
+)
+
+
+@click.group()
+def cli():
+    """
+    Synthesis Pool — Personal data archaeology system.
+    
+    The pool is a living memory substrate that metabolizes raw inputs
+    (journals, recall, artifacts) into usable outputs (patterns, insights, resolutions).
+    """
+    ensure_data_files()
+
+
+@cli.command()
+@click.option('--date', 'timestamp_actual', required=True, help='When event occurred (YYYY-MM-DD)')
+@click.option('--confidence', type=click.Choice(['exact', 'month', 'quarter', 'fuzzy']), default='exact', help='Timestamp confidence')
+@click.option('--source', 'source_type', type=click.Choice(['journal', 'recall', 'artifact', 'external']), required=True, help='Source type')
+@click.option('--raw', required=True, help='The actual content/description')
+@click.option('--layers', required=True, help='Pipe-separated layers (e.g., work|self|relational)')
+@click.option('--tags', required=True, help='Comma-separated tags')
+@click.option('--toxicity', type=click.IntRange(0, 5), required=True, help='Toxicity level (0-5)')
+@click.option('--nutrient', 'nutrient_density', type=click.IntRange(0, 5), required=True, help='Nutrient density (0-5)')
+@click.option('--decay', 'decay_state', type=click.Choice(['fresh', 'composting', 'inert']), default='fresh', help='Decay state')
+@click.option('--reaction', 'pool_reaction', default=None, help='Pool reaction (optional)')
+@click.option('--linked', 'linked_matter', default=None, help='Linked matter IDs (comma-separated, optional)')
+def feed(timestamp_actual, confidence, source_type, raw, layers, tags, toxicity, nutrient_density, decay_state, pool_reaction, linked_matter):
+    """
+    FEED — Add new memory_matter entry to the pool.
+    
+    Example:
+        pool.py feed --date 2024-12-15 --source journal --raw "Difficult conversation with manager" 
+                     --layers work|self --tags conflict,growth --toxicity 4 --nutrient 3
+    """
+    try:
+        # Parse date
+        date_obj = datetime.strptime(timestamp_actual, '%Y-%m-%d').date()
+        
+        # Convert enums
+        confidence_enum = TimestampConfidence(confidence)
+        source_enum = SourceType(source_type)
+        decay_enum = DecayState(decay_state)
+        
+        # Feed memory
+        memory = feed_memory(
+            timestamp_actual=date_obj,
+            timestamp_confidence=confidence_enum,
+            source_type=source_enum,
+            raw=raw,
+            layers=layers,
+            tags=tags,
+            toxicity=toxicity,
+            nutrient_density=nutrient_density,
+            decay_state=decay_enum,
+            pool_reaction=pool_reaction,
+            linked_matter=linked_matter
+        )
+        
+        click.echo(f"✓ Memory fed to pool: {memory.id}")
+        click.echo(f"  Date: {memory.timestamp_actual}")
+        click.echo(f"  Source: {memory.source_type.value}")
+        click.echo(f"  Toxicity: {memory.toxicity} | Nutrient: {memory.nutrient_density}")
+        
+    except Exception as e:
+        click.echo(f"✗ Error feeding memory: {e}", err=True)
+        raise click.Abort()
+
+
+@cli.command()
+@click.option('--verbose', '-v', is_flag=True, help='Show detailed analysis')
+def observe(verbose):
+    """
+    OBSERVE — Generate pool_state snapshot.
+    
+    Analyzes current pool health, detects distress signals, and saves snapshot.
+    """
+    try:
+        state = observe_pool()
+        
+        click.echo("=" * 60)
+        click.echo(f"POOL STATE SNAPSHOT — {state.snapshot_date}")
+        click.echo("=" * 60)
+        click.echo(f"Health: {state.health.value.upper()}")
+        click.echo(f"Matter Count: {state.matter_count}")
+        click.echo(f"\nActive Synthesis:")
+        click.echo(f"  {state.active_synthesis}")
+        click.echo(f"\nDistress Signals:")
+        click.echo(f"  {state.distress_signals}")
+        click.echo(f"\nContamination:")
+        click.echo(f"  {state.contamination}")
+        click.echo("=" * 60)
+        
+        if verbose:
+            click.echo("\n[Snapshot saved to data/pool_states.csv]")
+        
+    except Exception as e:
+        click.echo(f"✗ Error observing pool: {e}", err=True)
+        raise click.Abort()
+
+
+@cli.command()
+@click.option('--type', 'synthesis_type', type=click.Choice(['medicine', 'material', 'fuel', 'toxin', 'unknown']), required=True, help='Synthesis type')
+@click.option('--from', 'derived_from', required=True, help='Source memory_matter IDs (comma-separated)')
+@click.option('--concentration', type=click.IntRange(1, 5), required=True, help='Potency (1-5)')
+@click.option('--label', required=True, help='Short name for this insight')
+@click.option('--description', required=True, help='What this actually is')
+@click.option('--application', required=True, help='What it\'s FOR')
+def harvest(synthesis_type, derived_from, concentration, label, description, application):
+    """
+    HARVEST — Create synthesis_output from memory matter.
+    
+    Example:
+        pool.py harvest --type medicine --from mm_001,mm_004 --concentration 4 
+                        --label "Boundary Protocol" --description "Framework for work boundaries" 
+                        --application "Prevent burnout in future roles"
+    """
+    try:
+        # Convert enum
+        type_enum = SynthesisType(synthesis_type)
+        
+        # Harvest synthesis
+        synthesis = harvest_synthesis(
+            synthesis_type=type_enum,
+            derived_from=derived_from,
+            concentration=concentration,
+            label=label,
+            description=description,
+            application=application
+        )
+        
+        click.echo(f"✓ Synthesis harvested: {synthesis.id}")
+        click.echo(f"  Type: {synthesis.type.value}")
+        click.echo(f"  Label: {synthesis.label}")
+        click.echo(f"  Concentration: {synthesis.concentration}/5")
+        click.echo(f"  Derived from: {synthesis.derived_from}")
+        click.echo(f"  Application: {synthesis.application}")
+        
+    except Exception as e:
+        click.echo(f"✗ Error harvesting synthesis: {e}", err=True)
+        raise click.Abort()
+
+
+@cli.command()
+@click.option('--after', 'date_after', default=None, help='Filter by date after (YYYY-MM-DD)')
+@click.option('--before', 'date_before', default=None, help='Filter by date before (YYYY-MM-DD)')
+@click.option('--layer', 'layers', multiple=True, help='Filter by layer (can specify multiple)')
+@click.option('--tag', 'tags', multiple=True, help='Filter by tag (can specify multiple)')
+@click.option('--min-toxicity', type=click.IntRange(0, 5), default=None, help='Minimum toxicity')
+@click.option('--max-toxicity', type=click.IntRange(0, 5), default=None, help='Maximum toxicity')
+@click.option('--min-nutrient', type=click.IntRange(0, 5), default=None, help='Minimum nutrient density')
+@click.option('--max-nutrient', type=click.IntRange(0, 5), default=None, help='Maximum nutrient density')
+@click.option('--source', 'source_type', type=click.Choice(['journal', 'recall', 'artifact', 'external']), default=None, help='Filter by source type')
+@click.option('--limit', type=int, default=None, help='Limit number of results')
+def query(date_after, date_before, layers, tags, min_toxicity, max_toxicity, min_nutrient, max_nutrient, source_type, limit):
+    """
+    QUERY — Filter/search memory_matter.
+    
+    Example:
+        pool.py query --layer work --after 2025-01-01 --min-toxicity 3
+    """
+    try:
+        # Parse dates
+        date_after_obj = datetime.strptime(date_after, '%Y-%m-%d').date() if date_after else None
+        date_before_obj = datetime.strptime(date_before, '%Y-%m-%d').date() if date_before else None
+        
+        # Convert source type
+        source_enum = SourceType(source_type) if source_type else None
+        
+        # Query
+        results = query_memory(
+            date_after=date_after_obj,
+            date_before=date_before_obj,
+            layers=list(layers) if layers else None,
+            tags=list(tags) if tags else None,
+            min_toxicity=min_toxicity,
+            max_toxicity=max_toxicity,
+            min_nutrient=min_nutrient,
+            max_nutrient=max_nutrient,
+            source_type=source_enum
+        )
+        
+        if len(results) == 0:
+            click.echo("No matching entries found.")
+            return
+        
+        # Apply limit
+        if limit:
+            results = results.head(limit)
+        
+        click.echo(f"Found {len(results)} matching entries:\n")
+        
+        for _, row in results.iterrows():
+            click.echo(f"[{row['id']}] {row['timestamp_actual']}")
+            click.echo(f"  Source: {row['source_type']} | Layers: {row['layers']}")
+            click.echo(f"  Toxicity: {row['toxicity']} | Nutrient: {row['nutrient_density']}")
+            click.echo(f"  Tags: {row['tags']}")
+            click.echo(f"  Raw: {row['raw'][:100]}{'...' if len(row['raw']) > 100 else ''}")
+            click.echo()
+        
+    except Exception as e:
+        click.echo(f"✗ Error querying memory: {e}", err=True)
+        raise click.Abort()
+
+
+@cli.group()
+def viz():
+    """Generate visualizations."""
+    pass
+
+
+@viz.command()
+def timeline():
+    """Generate timeline density visualization."""
+    try:
+        viz_timeline_density()
+    except Exception as e:
+        click.echo(f"✗ Error generating timeline: {e}", err=True)
+        raise click.Abort()
+
+
+@viz.command()
+def heatmap():
+    """Generate layer heatmap visualization."""
+    try:
+        viz_layer_heatmap()
+    except Exception as e:
+        click.echo(f"✗ Error generating heatmap: {e}", err=True)
+        raise click.Abort()
+
+
+@viz.command()
+def scatter():
+    """Generate toxicity/nutrient scatter plot."""
+    try:
+        viz_toxicity_nutrient_scatter()
+    except Exception as e:
+        click.echo(f"✗ Error generating scatter plot: {e}", err=True)
+        raise click.Abort()
+
+
+@viz.command()
+def tags():
+    """Generate tag co-occurrence network."""
+    try:
+        viz_tag_cooccurrence()
+    except Exception as e:
+        click.echo(f"✗ Error generating tag network: {e}", err=True)
+        raise click.Abort()
+
+
+@viz.command()
+def network():
+    """Generate synthesis network visualization."""
+    try:
+        viz_synthesis_network()
+    except Exception as e:
+        click.echo(f"✗ Error generating synthesis network: {e}", err=True)
+        raise click.Abort()
+
+
+@viz.command()
+def all():
+    """Generate all visualizations."""
+    try:
+        viz_all()
+    except Exception as e:
+        click.echo(f"✗ Error generating visualizations: {e}", err=True)
+        raise click.Abort()
+
+
+if __name__ == '__main__':
+    cli()
+
