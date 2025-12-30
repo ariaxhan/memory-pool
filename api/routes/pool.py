@@ -23,13 +23,17 @@ async def get_pool_state():
         state = observe_pool()
         return state.to_dict()
     except Exception as e:
+        # Log the error for debugging
+        import traceback
+        print(f"Error in observe_pool: {e}")
+        print(traceback.format_exc())
         # Return empty state if no data yet
         return {
             "snapshot_date": None,
             "health": "dissociated",
             "matter_count": 0,
             "active_synthesis": "",
-            "distress_signals": "Pool is empty - awaiting first input",
+            "distress_signals": f"Error: {str(e)}",
             "contamination": ""
         }
 
@@ -78,24 +82,24 @@ async def get_pool_stats():
     if matter_path.exists():
         df = pd.read_csv(matter_path)
         if not df.empty:
-            stats["matter_count"] = len(df)
-            stats["avg_toxicity"] = round(df['toxicity'].mean(), 2)
-            stats["avg_nutrient"] = round(df['nutrient_density'].mean(), 2)
+            stats["matter_count"] = int(len(df))
+            stats["avg_toxicity"] = float(round(df['toxicity'].mean(), 2))
+            stats["avg_nutrient"] = float(round(df['nutrient_density'].mean(), 2))
 
             # Layer distribution
             all_layers = []
             for layers in df['layers'].dropna():
                 all_layers.extend(layers.split('|'))
-            stats["layer_distribution"] = dict(pd.Series(all_layers).value_counts())
+            stats["layer_distribution"] = {k: int(v) for k, v in pd.Series(all_layers).value_counts().items()}
 
             # Decay distribution
-            stats["decay_distribution"] = dict(df['decay_state'].value_counts())
+            stats["decay_distribution"] = {k: int(v) for k, v in df['decay_state'].value_counts().items()}
 
     # Synthesis stats
     if synthesis_path.exists():
         df = pd.read_csv(synthesis_path)
         if not df.empty:
-            stats["synthesis_count"] = len(df)
-            stats["type_distribution"] = dict(df['type'].value_counts())
+            stats["synthesis_count"] = int(len(df))
+            stats["type_distribution"] = {k: int(v) for k, v in df['type'].value_counts().items()}
 
     return stats

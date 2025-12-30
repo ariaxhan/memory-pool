@@ -14,7 +14,8 @@ from models import (
 )
 
 
-DATA_DIR = Path("data")
+# Use absolute path relative to this file's location
+DATA_DIR = Path(__file__).parent / "data"
 MEMORY_MATTER_CSV = DATA_DIR / "memory_matter.csv"
 SYNTHESIS_OUTPUTS_CSV = DATA_DIR / "synthesis_outputs.csv"
 POOL_STATES_CSV = DATA_DIR / "pool_states.csv"
