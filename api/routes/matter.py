@@ -164,10 +164,19 @@ async def import_matter(data: MatterImport):
 
     for i, row in enumerate(data.rows):
         try:
-            # Parse dates
+            # Parse dates - handle empty/null timestamps gracefully
             timestamp_actual = row.get('timestamp_actual')
             if isinstance(timestamp_actual, str):
-                timestamp_actual = date.fromisoformat(timestamp_actual)
+                timestamp_actual = timestamp_actual.strip()
+                if timestamp_actual:  # Only parse if not empty
+                    timestamp_actual = date.fromisoformat(timestamp_actual)
+                else:
+                    timestamp_actual = None
+            
+            # Skip rows without timestamp_actual (required field)
+            if timestamp_actual is None:
+                errors.append({"row": i + 2, "error": "timestamp_actual is required and was invalid"})
+                continue
 
             result = feed_memory(
                 timestamp_actual=timestamp_actual,
@@ -184,7 +193,7 @@ async def import_matter(data: MatterImport):
             )
             imported.append(result.to_dict())
         except Exception as e:
-            errors.append({"row": i, "error": str(e)})
+            errors.append({"row": i + 2, "error": str(e)})
 
     return {"imported": len(imported), "errors": errors}
 
