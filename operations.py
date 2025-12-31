@@ -186,7 +186,7 @@ def observe_pool() -> PoolState:
             distress_signals.append(f"High toxicity: {high_tox_count}/{matter_count} entries >= 4")
         
         # Active synthesis (recent high-nutrient entries)
-        recent = df[df['source_date'] >= (datetime.now() - pd.Timedelta(days=7)).date()]
+        recent = df[df['source_date'] >= pd.Timestamp((datetime.now() - pd.Timedelta(days=7)).date())]
         if len(recent) > 0:
             high_nutrient = recent[recent['nutrient_density'] >= 4]
             if len(high_nutrient) > 0:

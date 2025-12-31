@@ -93,9 +93,9 @@ async def list_matter(
     if max_nutrient is not None:
         df = df[df['nutrient_density'] <= max_nutrient]
     if after:
-        df = df[pd.to_datetime(df['timestamp_actual']) >= pd.to_datetime(after)]
+        df = df[pd.to_datetime(df['timestamp_actual']) >= pd.Timestamp(after)]
     if before:
-        df = df[pd.to_datetime(df['timestamp_actual']) <= pd.to_datetime(before)]
+        df = df[pd.to_datetime(df['timestamp_actual']) <= pd.Timestamp(before)]
     if source:
         df = df[df['source_type'] == source]
     if decay:

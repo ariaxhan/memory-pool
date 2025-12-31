@@ -1,136 +1,121 @@
-# Synthesis Pool - Startup Guide
+# Synthesis Pool - Quick Reference
 
-## Quick Start
+Fast reference for starting up the system.
 
-### 1. Start the Backend (FastAPI)
+## Starting the System
+
+### CLI Only
 
 ```bash
-# From the project root
-cd api
-python -m uvicorn main:app --reload --port 8000
+# Activate venv
+source venv/bin/activate
+
+# Use CLI commands
+python pool.py observe
+python pool.py feed --help
+python pool.py query --help
 ```
 
-The API will be available at: `http://localhost:8000`
-
-### 2. Start the Frontend (SvelteKit)
+### Web App (Frontend + API)
 
 ```bash
-# From the project root (in a new terminal)
+# Terminal 1: Start API
+cd api
+python -m uvicorn main:app --reload --port 8000
+
+# Terminal 2: Start Frontend
 cd frontend
 npm run dev
 ```
 
-The frontend will be available at: `http://localhost:5173`
+Then open: **http://localhost:5173**
 
-## What's Implemented
+## URLs
 
-✅ **Phase 1: SUBSTRATE - Foundation**
-- SvelteKit project with TypeScript
-- FastAPI backend with CORS
-- Vite proxy to backend
-- Complete design system (Bioluminescent Void aesthetic)
-- Layout shell with navigation
-- Breathing background animations
-
-✅ **Phase 2: MEMBRANE - Data Flow**
-- All FastAPI endpoints (matter, synthesis, pool, export)
-- Svelte stores for state management
-- API client with error handling
-- CSV import/export functionality
-- Loading states with sonar animations
-
-✅ **Phase 3: PATHWAYS - Navigation**
-- Complete filtering system (layers, tags, toxicity, nutrient, dates)
-- Sorting controls
-- Fulltext search with debouncing
-- Multi-select with bulk operations
-- Matter detail view with inline editing
-
-✅ **Phase 4: SYNTHESIS - Creation**
-- Multi-step harvest modal
-- Type selection (medicine/material/fuel/toxin/unknown)
-- Concentration slider
-- Synthesis browse and filter
-- Bloom animation on success
-
-✅ **Phase 5: OBSERVATION - Dashboard**
-- Health orb with animated states
-- Pool statistics
-- Distress signals display
-- Recent activity feed
-- Contamination warnings
-
-✅ **Phase 6: VISUALIZATION - Charts**
-- Timeline density histogram
-- Layer heatmap
-- Toxicity vs nutrient scatter
-- Tag network graph
-- Synthesis flow diagram
-- All charts expandable to fullscreen
-
-✅ **Phase 7: POLISH - Delight**
-- Breathing background animation
-- Ripple effects on import
-- Pulse animations for high toxicity
-- Glow effects for high nutrient
-- Bloom animation on synthesis
-- Sonar ping loading states
-- Smooth transitions throughout
-
-## API Endpoints
-
-```
-GET    /api/health                  # Health check
-GET    /api/matter                  # List memory matter (with filters)
-POST   /api/matter                  # Create single matter
-POST   /api/matter/import           # Bulk import from CSV
-GET    /api/matter/{id}             # Get single matter
-PUT    /api/matter/{id}             # Update matter
-DELETE /api/matter/{id}             # Delete matter
-GET    /api/synthesis               # List synthesis outputs
-POST   /api/synthesis               # Create synthesis
-GET    /api/synthesis/{id}          # Get single synthesis
-DELETE /api/synthesis/{id}          # Delete synthesis
-GET    /api/pool/state              # Current pool state
-GET    /api/pool/history            # Pool state history
-GET    /api/pool/stats              # Aggregate statistics
-GET    /api/export/matter.csv       # Export matter as CSV
-GET    /api/export/matter.json      # Export matter as JSON
-GET    /api/export/synthesis.csv    # Export synthesis as CSV
-GET    /api/export/synthesis.json   # Export synthesis as JSON
-```
+- **Frontend**: http://localhost:5173
+- **API**: http://localhost:8000
+- **API Docs**: http://localhost:8000/docs
 
 ## Routes
 
-- `/` - Observe (Pool state dashboard)
-- `/matter` - Browse and filter memory matter
-- `/synthesize` - View and create synthesis outputs
-- `/visualize` - All data visualizations
-- `/import` - CSV import interface
+| Route | Description |
+|-------|-------------|
+| `/` | Dashboard (Pool state, health, distress signals) |
+| `/matter` | Browse and filter memory matter |
+| `/synthesize` | Create synthesis outputs |
+| `/visualize` | Interactive charts |
+| `/import` | CSV import |
 
-## Design System
+## Data Location
 
-The interface uses the "Bioluminescent Void" aesthetic:
-- **Deep water colors**: Dark blues and blacks
-- **Bioluminescent accents**: Cyan, teal, amber, coral, violet
-- **Slow motion**: Everything breathes and pulses like deep sea life
-- **Organic warnings**: Coral and amber instead of harsh reds
-- **Warm bone text**: Soft whites, not pure white
+All CSV files are in `/data/`:
 
-## Data Files
-
-All data is stored in CSV files in the `/data` directory:
-- `memory_matter.csv` - All memory matter entries
+- `memory_matter.csv` - All memories
 - `synthesis_outputs.csv` - All synthesis outputs
-- `pool_states.csv` - Pool state history
+- `pool_states.csv` - Pool health history
 
-## Next Steps
+## Common Commands
 
-1. Import some memory matter via the Import page
-2. Browse and filter your matter
-3. Select multiple entries and create a synthesis
-4. View visualizations to see patterns
-5. Observe the pool state on the dashboard
+### CLI
 
-Enjoy exploring the depths! 🌊
+```bash
+# Feed memory
+python pool.py feed --date 2024-12-29 --source journal \
+  --raw "Memory here" --layers work|self --tags tag1,tag2 \
+  --toxicity 3 --nutrient 4
 
+# Query
+python pool.py query --layer work --after 2024-01-01
+
+# Harvest
+python pool.py harvest --type medicine --from mm_001,mm_002 \
+  --concentration 4 --label "Insight" \
+  --description "What it is" --application "What it's for"
+
+# Visualize
+python pool.py viz all
+```
+
+### API
+
+```bash
+# Health check
+curl http://localhost:8000/api/health
+
+# List matter
+curl http://localhost:8000/api/matter
+
+# Export CSV
+curl http://localhost:8000/api/export/matter.csv -o data.csv
+```
+
+## Detailed Documentation
+
+- **README.md** - Full system overview
+- **api/README.md** - API setup and endpoints
+- **frontend/README.md** - Frontend architecture and development
+- **.pool/** - Governance docs (PATHWAYS, WORKFLOWS, etc.)
+- **seeds/** - Seed files for memory extraction and interface design
+
+## Troubleshooting
+
+**API won't start**
+
+- Check if port 8000 is in use: `lsof -ti:8000`
+- Kill process: `kill -9 $(lsof -ti:8000)`
+
+**Frontend won't start**
+
+- Check if port 5173 is in use
+- Clear cache: `rm -rf frontend/.svelte-kit && cd frontend && npm run dev`
+
+**CORS errors**
+
+- Verify API is running on port 8000
+- Verify frontend is running on port 5173
+- Check CORS settings in `api/main.py`
+
+**CSV not found**
+
+- Initialize: `python pool.py observe`
+- Check `/data/` directory exists

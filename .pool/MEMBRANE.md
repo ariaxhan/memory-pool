@@ -176,3 +176,5 @@ All API endpoints use JSON for requests and responses, but the underlying data i
 ## Last Updated
 2025-12-29 - Initial schema documentation
 
+
+

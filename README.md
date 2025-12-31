@@ -15,25 +15,39 @@ The **Synthesis Pool** is a metaphorical data infrastructure for processing life
 
 ## Installation
 
+The Synthesis Pool has two interfaces: a **CLI tool** (terminal-based) and a **Web App** (browser-based). You can use either or both.
+
+### Prerequisites
+
+- Python 3.11+
+- Node.js 18+ and npm (only needed for web app)
+
+### Setup
+
 ```bash
-
-# Create a virtual environment
+# 1. Create and activate virtual environment
 python -m venv venv
-source venv/bin/activate
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 
-# Install dependencies
+# 2. Install Python dependencies
 pip install -r requirements.txt
 
-# Make CLI executable (optional)
-chmod +x pool.py
+# 3. Initialize data directory (creates CSV files)
+python pool.py observe
+
+# 4. (Optional) If using web app, install API and frontend dependencies
+cd api && pip install -r requirements.txt
+cd ../frontend && npm install
+cd ..
 ```
 
 ## Quick Start
 
-```bash
-# Initialize the system (creates data/ directory and CSV files)
-python pool.py observe
+### Option A: CLI Tool (Terminal-Based)
 
+Use the `pool.py` command-line tool for quick data entry and processing:
+
+```bash
 # Feed a memory to the pool
 python pool.py feed \
   --date 2024-12-15 \
@@ -59,9 +73,35 @@ python pool.py harvest \
   --description "Framework for maintaining work boundaries" \
   --application "Prevent burnout in future roles"
 
-# Generate visualizations
+# Generate visualizations (saved to visualizations/)
 python pool.py viz all
 ```
+
+### Option B: Web App (Browser-Based)
+
+For a visual interface with interactive charts and easier data browsing:
+
+```bash
+# Terminal 1: Start the API backend
+cd api
+python -m uvicorn main:app --reload --port 8000
+
+# Terminal 2: Start the frontend (in a new terminal)
+cd frontend
+npm run dev
+
+# Open browser to: http://localhost:5173
+```
+
+**Web App Features:**
+
+- Browse and filter memory matter with multi-column filters
+- Create synthesis outputs with guided multi-step flow
+- Interactive visualizations (timeline, heatmap, scatter, network graphs)
+- CSV import/export via drag-and-drop or paste
+- Pool health dashboard with distress signal detection
+
+**Note:** The CLI and web app both use the same CSV files in `/data/`, so you can switch between them freely.
 
 ## Data Entities
 
