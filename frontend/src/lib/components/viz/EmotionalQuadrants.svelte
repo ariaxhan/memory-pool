@@ -2,7 +2,10 @@
   import { onMount } from 'svelte';
   import type { MemoryMatter } from '$lib/stores/matter';
 
-  let { data }: { data: MemoryMatter[] } = $props();
+  let { data, onMemoryClick }: {
+    data: MemoryMatter[];
+    onMemoryClick?: (id: string) => void;
+  } = $props();
 
   let container: HTMLDivElement;
 
@@ -23,6 +26,7 @@
       x: data.map(d => d.toxicity),
       y: data.map(d => d.nutrient_density),
       text: data.map(d => `${d.id}: ${d.raw.substring(0, 60)}...`),
+      customdata: data.map(d => d.id),
       mode: 'markers' as const,
       type: 'scatter' as const,
       marker: {
@@ -115,6 +119,15 @@
       displaylogo: false,
       responsive: true
     });
+
+    // Add click handler
+    if (onMemoryClick) {
+      (container as any).on('plotly_click', (eventData: any) => {
+        const pointIndex = eventData.points[0].pointIndex;
+        const memoryId = data[pointIndex].id;
+        onMemoryClick(memoryId);
+      });
+    }
   }
 
   onMount(() => {

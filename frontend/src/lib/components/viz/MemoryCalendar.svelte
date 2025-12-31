@@ -188,8 +188,10 @@
 <style>
   .memory-calendar {
     width: 100%;
+    max-width: 100%;
     padding: var(--space-3);
     overflow-x: auto;
+    overflow-y: hidden;
   }
 
   .calendar-header {

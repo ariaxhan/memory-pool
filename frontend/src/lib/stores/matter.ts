@@ -37,6 +37,7 @@ export interface MatterFilters {
   sort_by?: string;
   sort_order?: 'asc' | 'desc';
   limit?: number;
+  [key: string]: string | number | undefined;
 }
 
 // Stores

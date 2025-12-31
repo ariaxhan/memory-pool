@@ -153,12 +153,14 @@
 <style>
   .tag-cloud {
     width: 100%;
+    max-width: 100%;
     height: 100%;
     padding: var(--space-3);
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
     overflow-y: auto;
+    overflow-x: hidden;
   }
 
   .controls {

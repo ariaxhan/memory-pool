@@ -15,8 +15,14 @@
   let debounceTimer: ReturnType<typeof setTimeout>;
 
   const layers = ['work', 'self', 'relational', 'environmental', 'financial'];
-  const sourceTypes = ['journal', 'recall', 'artifact', 'external'];
   const decayStates = ['fresh', 'composting', 'inert'];
+  
+  // Dynamically extract unique source types from the matter data
+  const sourceTypes = $derived(
+    Array.from(new Set($matter.map(m => m.source_type)))
+      .filter(Boolean)
+      .sort()
+  );
 
   function handleSearch() {
     clearTimeout(debounceTimer);

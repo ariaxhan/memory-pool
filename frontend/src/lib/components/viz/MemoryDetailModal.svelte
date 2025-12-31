@@ -365,7 +365,7 @@
     font-style: italic;
     background: var(--surface-1);
     padding: var(--space-3);
-    border-left: 3px solid var(--glow-purple);
+    border-left: 3px solid var(--glow-violet);
     border-radius: var(--radius-sm);
   }
 

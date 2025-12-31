@@ -22,6 +22,7 @@ export interface SynthesisCreate {
   label: string;
   description: string;
   application: string;
+  [key: string]: string | number;
 }
 
 // Stores

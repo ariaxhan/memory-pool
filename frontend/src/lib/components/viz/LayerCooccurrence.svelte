@@ -123,7 +123,9 @@
 <style>
   .layer-cooccurrence {
     width: 100%;
+    max-width: 100%;
     height: 100%;
     min-height: 350px;
+    overflow: hidden;
   }
 </style>

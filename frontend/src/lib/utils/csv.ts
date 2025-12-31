@@ -16,7 +16,6 @@ export interface ValidationError {
 
 const REQUIRED_FIELDS = ['timestamp_actual', 'raw', 'layers', 'toxicity', 'nutrient_density'];
 
-const VALID_SOURCE_TYPES = ['journal', 'recall', 'artifact', 'external'];
 const VALID_CONFIDENCE = ['exact', 'month', 'quarter', 'fuzzy'];
 const VALID_DECAY_STATES = ['fresh', 'composting', 'inert'];
 
@@ -126,14 +125,7 @@ export function validateMatterRows(rows: ParsedRow[]): ValidationError[] {
       }
     });
 
-    // Validate source_type
-    if (row.source_type && !VALID_SOURCE_TYPES.includes(String(row.source_type))) {
-      errors.push({
-        row: rowNum,
-        field: 'source_type',
-        message: `Invalid source_type. Must be one of: ${VALID_SOURCE_TYPES.join(', ')}`
-      });
-    }
+    // source_type accepts any string value - no validation needed
 
     // Validate timestamp_confidence
     if (row.timestamp_confidence && !VALID_CONFIDENCE.includes(String(row.timestamp_confidence))) {
