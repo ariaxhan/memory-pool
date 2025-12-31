@@ -1,6 +1,7 @@
 """
 Pool State routes - observation and health monitoring.
 """
+from datetime import datetime
 from fastapi import APIRouter
 from typing import Optional
 import sys
@@ -179,9 +180,14 @@ async def get_pool_stats():
 
 def call_ollama(prompt: str, system: str = None, max_tokens: int = 400) -> str:
     """Call Ollama API for insight generation."""
+    # Inject current datetime context into system prompt
+    datetime_context = f"Current date and time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+
     messages = []
     if system:
-        messages.append({"role": "system", "content": system})
+        messages.append({"role": "system", "content": f"{datetime_context}\n\n{system}"})
+    else:
+        messages.append({"role": "system", "content": datetime_context})
     messages.append({"role": "user", "content": prompt})
 
     payload = {

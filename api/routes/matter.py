@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from operations import feed_memory, query_memory, ensure_data_files
-from models import MemoryMatter, TimestampConfidence, SourceType, DecayState
+from models import MemoryMatter, TimestampConfidence, DecayState
 import pandas as pd
 
 router = APIRouter()
