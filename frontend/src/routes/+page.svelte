@@ -4,8 +4,22 @@
   import DistressSignals from '$lib/components/pool/DistressSignals.svelte';
   import RecentActivity from '$lib/components/pool/RecentActivity.svelte';
   import PoolStats from '$lib/components/pool/PoolStats.svelte';
-  import { poolState, poolStats, fetchPoolState, fetchPoolStats } from '$lib/stores/pool';
+  import { poolState, poolStats, fetchPoolState, fetchPoolStats, createPoolSnapshot, poolLoading } from '$lib/stores/pool';
   import { fetchMatter, matter } from '$lib/stores/matter';
+
+  let snapshotSuccess = false;
+
+  async function handleCreateSnapshot() {
+    try {
+      await createPoolSnapshot();
+      snapshotSuccess = true;
+      setTimeout(() => {
+        snapshotSuccess = false;
+      }, 3000);
+    } catch (err) {
+      console.error('Failed to create snapshot:', err);
+    }
+  }
 
   onMount(() => {
     fetchPoolState();
@@ -16,9 +30,30 @@
 
 <div class="observe-page animate-fade-in">
   <header class="page-header">
-    <h1>Observe</h1>
-    <p class="muted">Pool state and health monitoring</p>
+    <div>
+      <h1>Observe</h1>
+      <p class="muted">Pool state and health monitoring</p>
+    </div>
+    <div class="header-actions">
+      <button 
+        class="btn btn-primary" 
+        on:click={handleCreateSnapshot}
+        disabled={$poolLoading}
+        title="Create a new pool state snapshot"
+      >
+        {$poolLoading ? 'Creating...' : '🔍 Create Snapshot'}
+      </button>
+      <a href="/pool-states" class="btn btn-secondary">
+        📊 View History
+      </a>
+    </div>
   </header>
+
+  {#if snapshotSuccess}
+    <div class="alert alert-success">
+      ✓ Pool state snapshot created successfully
+    </div>
+  {/if}
 
   <div class="observe-grid">
     <!-- Health Orb - Main visual indicator -->
@@ -51,25 +86,74 @@
     max-width: 1400px;
     margin: 0 auto;
   }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: var(--space-8);
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  .page-header h1 {
+    margin-bottom: var(--space-2);
+  }
+
+  .header-actions {
+    display: flex;
+    gap: var(--space-3);
+  }
   
   .btn {
-    background: var(--glow-cyan);
-    color: var(--void-0);
-    border: none;
     padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-md);
     font-size: var(--text-sm);
     font-weight: 500;
     cursor: pointer;
     transition: all var(--duration-normal) var(--ease-water);
+    border: none;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .page-header {
-    margin-bottom: var(--space-8);
+  .btn-primary {
+    background: var(--glow-cyan);
+    color: var(--void-0);
   }
 
-  .page-header h1 {
-    margin-bottom: var(--space-2);
+  .btn-primary:hover:not(:disabled) {
+    background: var(--glow-cyan-bright);
+    box-shadow: 0 0 20px rgba(0, 255, 200, 0.3);
+  }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+  }
+
+  .btn-secondary:hover {
+    background: var(--surface-3);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .alert {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-4);
+  }
+
+  .alert-success {
+    background: rgba(0, 255, 200, 0.1);
+    border: 1px solid var(--glow-cyan);
+    color: var(--glow-cyan);
   }
 
   .observe-grid {
