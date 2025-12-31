@@ -301,7 +301,7 @@ A:
 A: Yes, edit `data/pool_states.csv`. But keep them for temporal diversity and ML training.
 
 **Q: How do I fix timeline gaps?**
-A: Add memories from the missing time periods. Use `recall` source type for reconstructed memories.
+A: Add memories from the missing time periods. Use `recall` or `fiction` source type for reconstructed memories.
 
 **Q: What if my pool is always "traumatized"?**
 A: 

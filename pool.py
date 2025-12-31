@@ -7,7 +7,7 @@ import click
 from datetime import datetime
 from pathlib import Path
 
-from models import TimestampConfidence, SourceType, DecayState, SynthesisType
+from models import TimestampConfidence, DecayState, SynthesisType
 from operations import (
     feed_memory, observe_pool, harvest_synthesis, query_memory,
     ensure_data_files
@@ -25,7 +25,7 @@ def cli():
     Synthesis Pool — Personal data archaeology system.
     
     The pool is a living memory substrate that metabolizes raw inputs
-    (journals, recall, artifacts) into usable outputs (patterns, insights, resolutions).
+    (journals, recall, artifacts, fiction) into usable outputs (patterns, insights, resolutions).
     """
     ensure_data_files()
 
@@ -33,7 +33,7 @@ def cli():
 @cli.command()
 @click.option('--date', 'timestamp_actual', required=True, help='When event occurred (YYYY-MM-DD)')
 @click.option('--confidence', type=click.Choice(['exact', 'month', 'quarter', 'fuzzy']), default='exact', help='Timestamp confidence')
-@click.option('--source', 'source_type', type=click.Choice(['journal', 'recall', 'artifact', 'external']), required=True, help='Source type')
+@click.option('--source', 'source_type', required=True, help='Source type (accepts any string)')
 @click.option('--raw', required=True, help='The actual content/description')
 @click.option('--layers', required=True, help='Pipe-separated layers (e.g., work|self|relational)')
 @click.option('--tags', required=True, help='Comma-separated tags')
@@ -56,14 +56,13 @@ def feed(timestamp_actual, confidence, source_type, raw, layers, tags, toxicity,
         
         # Convert enums
         confidence_enum = TimestampConfidence(confidence)
-        source_enum = SourceType(source_type)
         decay_enum = DecayState(decay_state)
         
         # Feed memory
         memory = feed_memory(
             timestamp_actual=date_obj,
             timestamp_confidence=confidence_enum,
-            source_type=source_enum,
+            source_type=source_type,  # Now accepts any string
             raw=raw,
             layers=layers,
             tags=tags,
@@ -167,7 +166,7 @@ def harvest(synthesis_type, derived_from, concentration, label, description, app
 @click.option('--max-toxicity', type=click.IntRange(0, 5), default=None, help='Maximum toxicity')
 @click.option('--min-nutrient', type=click.IntRange(0, 5), default=None, help='Minimum nutrient density')
 @click.option('--max-nutrient', type=click.IntRange(0, 5), default=None, help='Maximum nutrient density')
-@click.option('--source', 'source_type', type=click.Choice(['journal', 'recall', 'artifact', 'external']), default=None, help='Filter by source type')
+@click.option('--source', 'source_type', type=click.Choice(['journal', 'recall', 'artifact', 'external', 'fiction']), default=None, help='Filter by source type')
 @click.option('--limit', type=int, default=None, help='Limit number of results')
 def query(date_after, date_before, layers, tags, min_toxicity, max_toxicity, min_nutrient, max_nutrient, source_type, limit):
     """
@@ -181,9 +180,6 @@ def query(date_after, date_before, layers, tags, min_toxicity, max_toxicity, min
         date_after_obj = datetime.strptime(date_after, '%Y-%m-%d').date() if date_after else None
         date_before_obj = datetime.strptime(date_before, '%Y-%m-%d').date() if date_before else None
         
-        # Convert source type
-        source_enum = SourceType(source_type) if source_type else None
-        
         # Query
         results = query_memory(
             date_after=date_after_obj,
@@ -194,7 +190,7 @@ def query(date_after, date_before, layers, tags, min_toxicity, max_toxicity, min
             max_toxicity=max_toxicity,
             min_nutrient=min_nutrient,
             max_nutrient=max_nutrient,
-            source_type=source_enum
+            source_type=source_type  # Now accepts any string
         )
         
         if len(results) == 0:

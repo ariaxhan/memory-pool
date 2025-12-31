@@ -7,24 +7,20 @@
   import AtlasView from '$lib/components/synthesis/AtlasView.svelte';
   import { synthesis, fetchSynthesis } from '$lib/stores/synthesis';
   import { selectedMatterIds } from '$lib/stores/matter';
-  import { calculateStats, findRelatedSyntheses } from '$lib/utils/synthesisAnalytics';
+  import { calculateStats, createSemanticClusters } from '$lib/utils/synthesisAnalytics';
   import type { SynthesisOutput } from '$lib/stores/synthesis';
 
   let isLoading = $state(true);
   let showHarvestModal = $state(false);
-  
-  // View state
-  type ViewMode = 'gallery' | 'spectrum' | 'atlas';
-  let currentView = $state<ViewMode>('gallery');
-  
-  // Filter state
+
+  type ViewMode = 'gallery' | 'clusters' | 'spectrum' | 'atlas';
+  let currentView = $state<ViewMode>('clusters');
+
   let typeFilter = $state<string | null>(null);
   let searchQuery = $state('');
   let concentrationFilter = $state<number | null>(null);
   let sourceFilter = $state<string | null>(null);
-  let keywordFilter = $state<string | null>(null);
-  
-  // Sort state
+
   type SortOption = 'concentration' | 'label' | 'type' | 'date';
   let sortBy = $state<SortOption>('concentration');
 
@@ -35,19 +31,16 @@
     isLoading = false;
   });
 
-  // Calculate statistics
   const stats = $derived(calculateStats($synthesis));
+  const clusters = $derived(createSemanticClusters($synthesis));
 
-  // Filter and sort syntheses
   const filteredSyntheses = $derived.by(() => {
     let filtered = $synthesis;
 
-    // Type filter
     if (typeFilter) {
       filtered = filtered.filter(s => s.type === typeFilter);
     }
 
-    // Search query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(s =>
@@ -57,28 +50,18 @@
       );
     }
 
-    // Concentration filter
     if (concentrationFilter !== null) {
-      filtered = filtered.filter(s => s.concentration >= concentrationFilter);
+      const minConc = concentrationFilter;
+      filtered = filtered.filter(s => s.concentration >= minConc);
     }
 
-    // Source filter
     if (sourceFilter) {
+      const source = sourceFilter;
       filtered = filtered.filter(s =>
-        s.derived_from.split(/[,|]/).map(id => id.trim()).includes(sourceFilter)
+        s.derived_from.split(/[,|]/).map(id => id.trim()).includes(source)
       );
     }
 
-    // Keyword filter
-    if (keywordFilter) {
-      const keyword = keywordFilter.toLowerCase();
-      filtered = filtered.filter(s =>
-        s.label.toLowerCase().includes(keyword) ||
-        s.description.toLowerCase().includes(keyword)
-      );
-    }
-
-    // Sort
     filtered = [...filtered].sort((a, b) => {
       switch (sortBy) {
         case 'concentration':
@@ -108,12 +91,22 @@
     return icons[type] || '○';
   }
 
+  function getTypeColor(type: string): string {
+    const colors: Record<string, string> = {
+      medicine: 'var(--glow-teal)',
+      material: 'var(--glow-blue)',
+      fuel: 'var(--glow-amber)',
+      toxin: 'var(--glow-coral)',
+      unknown: 'var(--text-muted)'
+    };
+    return colors[type] || 'var(--text-muted)';
+  }
+
   function clearFilters() {
     typeFilter = null;
     searchQuery = '';
     concentrationFilter = null;
     sourceFilter = null;
-    keywordFilter = null;
   }
 
   function handleFilterBySource(sourceId: string) {
@@ -121,180 +114,147 @@
     currentView = 'gallery';
   }
 
-  function handleFilterByKeyword(keyword: string) {
-    keywordFilter = keyword;
-    currentView = 'gallery';
-  }
-
-  function handleShowRelated(synthesis: SynthesisOutput) {
-    // Find related syntheses and show them
-    // We'll use source filter to show related items
-    const sources = synthesis.derived_from.split(/[,|]/).map(id => id.trim());
-    if (sources.length > 0) {
-      sourceFilter = sources[0];
-      currentView = 'gallery';
-    }
-  }
-
   const hasActiveFilters = $derived(
     typeFilter !== null ||
     searchQuery.trim() !== '' ||
     concentrationFilter !== null ||
-    sourceFilter !== null ||
-    keywordFilter !== null
+    sourceFilter !== null
   );
 </script>
 
-<div class="synthesize-page animate-fade-in">
+<div class="synthesize-page">
   <header class="page-header">
-    <div class="header-content">
-      <h1>Synthesis Observatory</h1>
-      <p class="muted">Explore the topology of your patterns</p>
+    <div class="header-info">
+      <h1>Synthesis</h1>
+      <div class="header-stats">
+        <span class="stat-total">{$synthesis.length} total</span>
+        {#each Object.entries(stats.byType) as [type, count] (type)}
+          <span class="stat-type" style="--type-color: {getTypeColor(type)}">
+            {getTypeIcon(type)} {count} {type}
+          </span>
+        {/each}
+      </div>
     </div>
 
     {#if $selectedMatterIds.length > 0}
-      <button class="harvest-button" onclick={() => showHarvestModal = true}>
-        <span class="button-icon">◇</span>
-        Harvest from {$selectedMatterIds.length} selected
+      <button class="harvest-btn" onclick={() => showHarvestModal = true}>
+        Harvest from {$selectedMatterIds.length}
       </button>
     {/if}
   </header>
 
   {#if !isLoading && $synthesis.length > 0}
-    <!-- Insights Panel -->
     <InsightsPanel
       {stats}
       onFilterBySource={handleFilterBySource}
-      onFilterByKeyword={handleFilterByKeyword}
     />
 
-    <!-- View Switcher and Controls -->
-    <div class="controls-section">
-      <!-- View Tabs -->
-      <div class="view-tabs">
-        <button
-          class="view-tab"
-          class:active={currentView === 'gallery'}
-          onclick={() => currentView = 'gallery'}
-        >
-          <span>◫</span>
-          Gallery
-        </button>
-        <button
-          class="view-tab"
-          class:active={currentView === 'spectrum'}
-          onclick={() => currentView = 'spectrum'}
-        >
-          <span>◈</span>
-          Spectrum
-        </button>
-        <button
-          class="view-tab"
-          class:active={currentView === 'atlas'}
-          onclick={() => currentView = 'atlas'}
-        >
-          <span>◆</span>
-          Atlas
-        </button>
-      </div>
-
-      <!-- Search and Filters -->
-      <div class="filter-controls">
-        <input
-          type="text"
-          class="search-input"
-          placeholder="Search syntheses..."
-          bind:value={searchQuery}
-        />
-
-        <select class="sort-select" bind:value={sortBy}>
-          <option value="concentration">Sort by Concentration</option>
-          <option value="label">Sort by Label</option>
-          <option value="type">Sort by Type</option>
-          <option value="date">Sort by Date</option>
-        </select>
-
-        <select
-          class="concentration-select"
-          bind:value={concentrationFilter}
-        >
-          <option value={null}>All Concentrations</option>
-          <option value={5}>5/5 Only</option>
-          <option value={4}>4/5+</option>
-          <option value={3}>3/5+</option>
-        </select>
-
-        {#if hasActiveFilters}
-          <button class="clear-filters" onclick={clearFilters}>
-            Clear Filters
+    <div class="controls">
+      <div class="controls-row">
+        <div class="view-tabs">
+          <button class:active={currentView === 'clusters'} onclick={() => currentView = 'clusters'}>
+            Clusters
           </button>
-        {/if}
+          <button class:active={currentView === 'gallery'} onclick={() => currentView = 'gallery'}>
+            Gallery
+          </button>
+          <button class:active={currentView === 'spectrum'} onclick={() => currentView = 'spectrum'}>
+            Spectrum
+          </button>
+          <button class:active={currentView === 'atlas'} onclick={() => currentView = 'atlas'}>
+            Atlas
+          </button>
+        </div>
+
+        <div class="filter-row">
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Search syntheses..."
+            bind:value={searchQuery}
+          />
+
+          <select class="styled-select" bind:value={sortBy}>
+            <option value="concentration">By Potency</option>
+            <option value="date">By Date</option>
+            <option value="label">By Name</option>
+            <option value="type">By Type</option>
+          </select>
+
+          <select class="styled-select" bind:value={concentrationFilter}>
+            <option value={null}>All Potency</option>
+            <option value={5}>5/5 Only</option>
+            <option value={4}>4/5+</option>
+            <option value={3}>3/5+</option>
+          </select>
+
+          {#if hasActiveFilters}
+            <button class="clear-btn" onclick={clearFilters}>Clear</button>
+          {/if}
+        </div>
       </div>
 
-      <!-- Type Filters (for gallery view) -->
-      {#if currentView === 'gallery'}
-        <div class="type-filters">
-          <button
-            class="type-filter"
-            class:active={typeFilter === null}
-            onclick={() => typeFilter = null}
-          >
-            All
+      {#if currentView === 'gallery' || currentView === 'clusters'}
+        <div class="type-pills">
+          <button class="type-pill" class:active={typeFilter === null} onclick={() => typeFilter = null}>
+            All Types
           </button>
           {#each synthesisTypes as type (type)}
             <button
-              class="type-filter"
+              class="type-pill"
               class:active={typeFilter === type}
+              style="--pill-color: {getTypeColor(type)}"
               onclick={() => typeFilter = type}
             >
-              <span class="filter-icon">{getTypeIcon(type)}</span>
-              {type}
+              {getTypeIcon(type)} {type}
             </button>
           {/each}
         </div>
       {/if}
 
-      <!-- Active Filters Display -->
-      {#if hasActiveFilters}
-        <div class="active-filters">
-          {#if sourceFilter}
-            <span class="filter-badge">
-              Source: {sourceFilter}
-              <button onclick={() => sourceFilter = null}>×</button>
-            </span>
-          {/if}
-          {#if keywordFilter}
-            <span class="filter-badge">
-              Keyword: {keywordFilter}
-              <button onclick={() => keywordFilter = null}>×</button>
-            </span>
-          {/if}
+      {#if sourceFilter}
+        <div class="active-filter-badge">
+          Filtering by source: <span class="filter-value">{sourceFilter}</span>
+          <button class="remove-filter" onclick={() => sourceFilter = null}>×</button>
         </div>
       {/if}
     </div>
 
-    <!-- Results Count -->
-    <div class="results-info">
-      <span class="results-count">
-        {filteredSyntheses.length} of {$synthesis.length} syntheses
-      </span>
+    <div class="results-bar">
+      <span class="count">{filteredSyntheses.length}</span> of {$synthesis.length} syntheses
     </div>
 
-    <!-- Main Content Area -->
-    <div class="content-area">
+    <div class="content">
       {#if filteredSyntheses.length === 0}
         <div class="empty-state">
-          <span class="empty-icon">◇</span>
-          <h3>No syntheses match your filters</h3>
-          <p class="muted">Try adjusting your search or filters</p>
-          <button class="clear-button" onclick={clearFilters}>
-            Clear All Filters
-          </button>
+          <p>No syntheses match your filters</p>
+          <button onclick={clearFilters}>Clear Filters</button>
+        </div>
+      {:else if currentView === 'clusters'}
+        <div class="clusters-view">
+          {#each clusters as cluster (cluster.theme)}
+            {@const clusterSyntheses = filteredSyntheses.filter(s =>
+              cluster.syntheses.some(cs => cs.id === s.id)
+            )}
+            {#if clusterSyntheses.length > 0}
+              <section class="cluster">
+                <header class="cluster-header">
+                  <h2 class="cluster-theme">{cluster.theme}</h2>
+                  <span class="cluster-count">{clusterSyntheses.length}</span>
+                </header>
+                <div class="cluster-grid">
+                  {#each clusterSyntheses as output (output.id)}
+                    <OutputCard {output} onRelatedClick={(s) => handleFilterBySource(s.id)} />
+                  {/each}
+                </div>
+              </section>
+            {/if}
+          {/each}
         </div>
       {:else if currentView === 'gallery'}
         <div class="synthesis-grid">
           {#each filteredSyntheses as output (output.id)}
-            <OutputCard {output} onRelatedClick={handleShowRelated} />
+            <OutputCard {output} onRelatedClick={(s) => handleFilterBySource(s.id)} />
           {/each}
         </div>
       {:else if currentView === 'spectrum'}
@@ -305,14 +265,13 @@
     </div>
   {:else if isLoading}
     <div class="loading-state">
-      <div class="sonar-ping"></div>
-      <p class="muted">Retrieving synthesis outputs...</p>
+      <div class="pulse"></div>
+      <p>Loading syntheses...</p>
     </div>
   {:else}
     <div class="empty-state">
-      <span class="empty-icon">◇</span>
-      <h3>Nothing harvested yet</h3>
-      <p class="muted">Select memory matter and synthesize to create outputs</p>
+      <p>No syntheses yet</p>
+      <p class="hint">Select memory matter and harvest to create outputs</p>
     </div>
   {/if}
 </div>
@@ -339,184 +298,218 @@
     justify-content: space-between;
     align-items: flex-start;
     margin-bottom: var(--space-6);
+    gap: var(--space-4);
   }
 
-  .header-content h1 {
+  .page-header h1 {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    color: var(--text-primary);
     margin-bottom: var(--space-2);
   }
 
-  .harvest-button {
+  .header-stats {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-5);
+  }
+
+  .stat-total {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+
+  .stat-type {
+    font-size: var(--text-xs);
+    color: var(--type-color);
+    font-family: var(--font-mono);
+    text-transform: capitalize;
+  }
+
+  .harvest-btn {
+    padding: var(--space-2) var(--space-4);
     background: var(--glow-teal);
     border: none;
     border-radius: var(--radius-md);
     color: var(--void-0);
+    font-size: var(--text-sm);
     font-weight: 500;
     cursor: pointer;
-    transition: all var(--duration-normal) var(--ease-water);
+    transition: all var(--duration-fast) var(--ease-water);
+    white-space: nowrap;
   }
 
-  .harvest-button:hover {
+  .harvest-btn:hover {
     background: var(--glow-cyan);
-    box-shadow: var(--shadow-glow-md) var(--glow-cyan);
+    box-shadow: 0 0 20px -4px var(--glow-cyan);
   }
 
-  .button-icon {
-    font-size: var(--text-lg);
-  }
-
-  .controls-section {
-    margin-bottom: var(--space-6);
+  .controls {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .controls-row {
+    display: flex;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    align-items: center;
   }
 
   .view-tabs {
     display: flex;
-    gap: var(--space-2);
-    background: var(--surface-1);
-    padding: var(--space-2);
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-subtle);
+    background: var(--void-3);
+    border-radius: var(--radius-md);
+    padding: 3px;
+    gap: 2px;
   }
 
-  .view-tab {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
+  .view-tabs button {
+    padding: var(--space-2) var(--space-3);
     background: transparent;
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     color: var(--text-secondary);
     font-size: var(--text-sm);
-    font-weight: 500;
     cursor: pointer;
     transition: all var(--duration-fast) var(--ease-water);
   }
 
-  .view-tab:hover {
-    background: var(--surface-2);
+  .view-tabs button:hover {
     color: var(--text-primary);
   }
 
-  .view-tab.active {
-    background: var(--surface-3);
+  .view-tabs button.active {
+    background: var(--void-5);
     color: var(--glow-cyan);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   }
 
-  .view-tab span {
-    font-size: var(--text-lg);
-  }
-
-  .filter-controls {
+  .filter-row {
     display: flex;
-    gap: var(--space-3);
+    gap: var(--space-2);
+    flex: 1;
     flex-wrap: wrap;
-  }
-
-  .search-input,
-  .sort-select,
-  .concentration-select {
-    padding: var(--space-2) var(--space-3);
-    background: var(--surface-1);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    color: var(--text-primary);
-    font-size: var(--text-sm);
-    transition: all var(--duration-fast) var(--ease-water);
   }
 
   .search-input {
     flex: 1;
     min-width: 200px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--void-3);
+    border: 1px solid var(--void-5);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: var(--text-sm);
+    font-family: var(--font-sans);
+    transition: all var(--duration-fast) var(--ease-water);
   }
 
-  .search-input:focus,
-  .sort-select:focus,
-  .concentration-select:focus {
+  .search-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .search-input:focus {
     outline: none;
     border-color: var(--glow-cyan);
-    box-shadow: 0 0 0 2px rgba(0, 255, 255, 0.1);
+    background: var(--void-4);
   }
 
-  .clear-filters {
+  .styled-select {
     padding: var(--space-2) var(--space-3);
-    background: var(--surface-2);
-    border: 1px solid var(--border-subtle);
+    padding-right: var(--space-6);
+    background: var(--void-3);
+    border: 1px solid var(--void-5);
     border-radius: var(--radius-md);
-    color: var(--text-secondary);
+    color: var(--text-primary);
+    font-size: var(--text-sm);
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a09a8c' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+
+  .styled-select:focus {
+    outline: none;
+    border-color: var(--glow-cyan);
+    background-color: var(--void-4);
+  }
+
+  .styled-select option {
+    background: var(--void-3);
+    color: var(--text-primary);
+    padding: var(--space-2);
+  }
+
+  .clear-btn {
+    padding: var(--space-2) var(--space-3);
+    background: transparent;
+    border: 1px solid var(--glow-coral);
+    border-radius: var(--radius-md);
+    color: var(--glow-coral);
     font-size: var(--text-sm);
     cursor: pointer;
     transition: all var(--duration-fast) var(--ease-water);
   }
 
-  .clear-filters:hover {
-    background: var(--surface-3);
-    color: var(--danger);
-    border-color: var(--danger);
+  .clear-btn:hover {
+    background: var(--glow-coral);
+    color: var(--void-0);
   }
 
-  .type-filters {
+  .type-pills {
     display: flex;
     gap: var(--space-2);
     flex-wrap: wrap;
   }
 
-  .type-filter {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    background: var(--surface-1);
-    border: 1px solid var(--border-subtle);
+  .type-pill {
+    padding: var(--space-1) var(--space-3);
+    background: var(--void-3);
+    border: 1px solid var(--void-5);
     border-radius: var(--radius-md);
     color: var(--text-secondary);
     font-size: var(--text-sm);
     cursor: pointer;
-    transition: all var(--duration-normal) var(--ease-water);
+    transition: all var(--duration-fast) var(--ease-water);
     text-transform: capitalize;
   }
 
-  .type-filter:hover {
-    background: var(--surface-2);
+  .type-pill:hover {
+    background: var(--void-4);
     color: var(--text-primary);
+    border-color: var(--pill-color, var(--void-5));
   }
 
-  .type-filter.active {
-    background: var(--surface-3);
-    border-color: var(--glow-cyan);
-    color: var(--glow-cyan);
+  .type-pill.active {
+    background: var(--void-5);
+    color: var(--pill-color, var(--glow-cyan));
+    border-color: var(--pill-color, var(--glow-cyan));
   }
 
-  .filter-icon {
-    font-size: var(--text-base);
-  }
-
-  .active-filters {
-    display: flex;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-
-  .filter-badge {
-    display: flex;
+  .active-filter-badge {
+    display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-1) var(--space-3);
     background: var(--glow-cyan);
-    color: var(--void-0);
     border-radius: var(--radius-md);
+    color: var(--void-0);
     font-size: var(--text-sm);
-    font-weight: 500;
   }
 
-  .filter-badge button {
+  .filter-value {
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+
+  .remove-filter {
     background: none;
     border: none;
     color: var(--void-0);
@@ -524,30 +517,76 @@
     cursor: pointer;
     padding: 0;
     line-height: 1;
-    opacity: 0.8;
+    opacity: 0.7;
     transition: opacity var(--duration-fast);
   }
 
-  .filter-badge button:hover {
+  .remove-filter:hover {
     opacity: 1;
   }
 
-  .results-info {
-    margin-bottom: var(--space-4);
+  .results-bar {
     padding: var(--space-2) var(--space-3);
-    background: var(--surface-1);
+    background: var(--void-2);
     border-radius: var(--radius-md);
-    border: 1px solid var(--border-subtle);
-  }
-
-  .results-count {
     font-size: var(--text-sm);
     color: var(--text-secondary);
     font-family: var(--font-mono);
+    margin-bottom: var(--space-4);
+    display: inline-block;
   }
 
-  .content-area {
+  .results-bar .count {
+    color: var(--glow-cyan);
+    font-weight: 600;
+  }
+
+  .content {
     min-height: 400px;
+  }
+
+  .clusters-view {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .cluster {
+    background: var(--void-1);
+    border: 1px solid var(--void-4);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+  }
+
+  .cluster-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--void-4);
+  }
+
+  .cluster-theme {
+    font-size: var(--text-lg);
+    font-weight: 500;
+    color: var(--text-primary);
+    text-transform: capitalize;
+  }
+
+  .cluster-count {
+    padding: var(--space-1) var(--space-2);
+    background: var(--void-4);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs);
+    font-family: var(--font-mono);
+    color: var(--glow-cyan);
+  }
+
+  .cluster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: var(--space-3);
   }
 
   .synthesis-grid {
@@ -564,62 +603,76 @@
     justify-content: center;
     padding: var(--space-16);
     text-align: center;
-  }
-
-  .sonar-ping {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    border: 2px solid var(--glow-cyan);
-    animation: sonar-ping 2s var(--ease-out) infinite;
-    margin-bottom: var(--space-4);
-  }
-
-  .empty-icon {
-    font-size: 48px;
-    color: var(--text-ghost);
-    margin-bottom: var(--space-4);
-  }
-
-  .empty-state h3 {
-    margin-bottom: var(--space-2);
     color: var(--text-secondary);
   }
 
-  .clear-button {
+  .pulse {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid var(--glow-cyan);
+    animation: pulse 2s ease-out infinite;
+    margin-bottom: var(--space-4);
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  .empty-state p {
+    margin-bottom: var(--space-2);
+  }
+
+  .empty-state .hint {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .empty-state button {
     margin-top: var(--space-4);
     padding: var(--space-2) var(--space-4);
-    background: var(--surface-2);
-    border: 1px solid var(--border-subtle);
+    background: var(--void-4);
+    border: 1px solid var(--void-5);
     border-radius: var(--radius-md);
     color: var(--text-primary);
+    font-size: var(--text-sm);
     cursor: pointer;
     transition: all var(--duration-fast) var(--ease-water);
   }
 
-  .clear-button:hover {
-    background: var(--surface-3);
+  .empty-state button:hover {
+    background: var(--void-5);
     border-color: var(--glow-cyan);
     color: var(--glow-cyan);
   }
 
-  /* Responsive */
   @media (max-width: 768px) {
     .page-header {
       flex-direction: column;
-      gap: var(--space-4);
     }
 
-    .synthesis-grid {
-      grid-template-columns: 1fr;
+    .controls-row {
+      flex-direction: column;
+      align-items: stretch;
     }
 
-    .filter-controls {
+    .view-tabs {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .filter-row {
       flex-direction: column;
     }
 
     .search-input {
       width: 100%;
+    }
+
+    .synthesis-grid,
+    .cluster-grid {
+      grid-template-columns: 1fr;
     }
   }
 </style>

@@ -273,11 +273,18 @@
 
   // Load Plotly and initial data on mount
   onMount(async () => {
-    // Import Plotly only on client side
+    console.log('[PoolStates] Starting onMount...');
+
+    // Load data first (faster)
+    console.log('[PoolStates] Loading pool history...');
+    await loadPoolHistory();
+    console.log('[PoolStates] Pool history loaded:', poolHistory.length, 'records');
+
+    // Import Plotly only on client side (this is slow)
+    console.log('[PoolStates] Loading Plotly...');
     const plotlyModule = await import('plotly.js-dist-min');
     Plotly = plotlyModule.default;
-
-    await loadPoolHistory();
+    console.log('[PoolStates] Plotly loaded');
   });
 
   // Render charts when poolHistory changes and Plotly is loaded
@@ -410,7 +417,7 @@
             </tr>
           </thead>
           <tbody>
-            {#each poolHistory.slice(0, 20) as state (state.snapshot_date)}
+            {#each poolHistory.slice(0, 20) as state, i (state.snapshot_date + '-' + i)}
               <tr>
                 <td class="date-cell">{new Date(state.snapshot_date).toLocaleDateString()}</td>
                 <td>

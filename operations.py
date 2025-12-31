@@ -10,7 +10,7 @@ from collections import Counter
 
 from models import (
     MemoryMatter, SynthesisOutput, PoolState,
-    TimestampConfidence, SourceType, DecayState, SynthesisType, PoolHealth
+    TimestampConfidence, DecayState, SynthesisType, PoolHealth
 )
 
 
@@ -71,7 +71,7 @@ def get_next_id(prefix: str, csv_path: Path) -> str:
 def feed_memory(
     timestamp_actual: date,
     timestamp_confidence: TimestampConfidence,
-    source_type: SourceType,
+    source_type: str,
     raw: str,
     layers: str,
     tags: str,
@@ -281,7 +281,7 @@ def query_memory(
     max_toxicity: Optional[int] = None,
     min_nutrient: Optional[int] = None,
     max_nutrient: Optional[int] = None,
-    source_type: Optional[SourceType] = None
+    source_type: Optional[str] = None
 ) -> pd.DataFrame:
     """
     QUERY — Filter/search memory_matter.

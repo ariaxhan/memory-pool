@@ -21,9 +21,14 @@ DATA_DIR = Path(__file__).parent / "data"
 
 def call_ollama(prompt: str, system: str = None) -> str:
     """Call Ollama API - dead simple."""
+    # Inject current datetime context into system prompt
+    datetime_context = f"Current date and time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+
     messages = []
     if system:
-        messages.append({"role": "system", "content": system})
+        messages.append({"role": "system", "content": f"{datetime_context}\n\n{system}"})
+    else:
+        messages.append({"role": "system", "content": datetime_context})
     messages.append({"role": "user", "content": prompt})
 
     payload = {

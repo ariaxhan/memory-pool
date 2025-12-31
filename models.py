@@ -14,11 +14,8 @@ class TimestampConfidence(str, Enum):
     FUZZY = "fuzzy"
 
 
-class SourceType(str, Enum):
-    JOURNAL = "journal"
-    RECALL = "recall"
-    ARTIFACT = "artifact"
-    EXTERNAL = "external"
+# SourceType is now a plain string to accept any value
+# Previously was an Enum but now accepts any source type dynamically
 
 
 class DecayState(str, Enum):
@@ -48,7 +45,7 @@ class MemoryMatter:
     id: str
     timestamp_actual: date
     timestamp_confidence: TimestampConfidence
-    source_type: SourceType
+    source_type: str
     source_date: date
     raw: str
     layers: str  # pipe-separated
@@ -70,8 +67,7 @@ class MemoryMatter:
         
         if isinstance(self.timestamp_confidence, str):
             self.timestamp_confidence = TimestampConfidence(self.timestamp_confidence)
-        if isinstance(self.source_type, str):
-            self.source_type = SourceType(self.source_type)
+        # source_type is now a plain string - no conversion needed
         if isinstance(self.decay_state, str):
             self.decay_state = DecayState(self.decay_state)
         
@@ -86,7 +82,7 @@ class MemoryMatter:
             'id': self.id,
             'timestamp_actual': self.timestamp_actual.isoformat(),
             'timestamp_confidence': self.timestamp_confidence.value,
-            'source_type': self.source_type.value,
+            'source_type': self.source_type,
             'source_date': self.source_date.isoformat(),
             'raw': self.raw,
             'layers': self.layers,

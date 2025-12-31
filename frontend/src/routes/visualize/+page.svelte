@@ -14,13 +14,20 @@
   import MemoryConnections from '$lib/components/viz/MemoryConnections.svelte';
   import DecayProgression from '$lib/components/viz/DecayProgression.svelte';
   import VizFilterBar from '$lib/components/viz/VizFilterBar.svelte';
+  import MemoryDetailModal from '$lib/components/viz/MemoryDetailModal.svelte';
+  import MemoryTimeline from '$lib/components/viz/MemoryTimeline.svelte';
+  import MemoryCalendar from '$lib/components/viz/MemoryCalendar.svelte';
+  import LayerCooccurrence from '$lib/components/viz/LayerCooccurrence.svelte';
+  import TagCloud from '$lib/components/viz/TagCloud.svelte';
+  import PeakMoments from '$lib/components/viz/PeakMoments.svelte';
   import { matter, fetchMatter } from '$lib/stores/matter';
   import { synthesis, fetchSynthesis } from '$lib/stores/synthesis';
   import { vizFilters, filterMemoryMatter } from '$lib/stores/vizFilters';
 
   let isLoading = $state(true);
   let expandedChart = $state<string | null>(null);
-  let activeTab = $state<'temporal' | 'patterns' | 'emotional' | 'connections' | 'insights'>('temporal');
+  let activeTab = $state<'overview' | 'temporal' | 'patterns' | 'emotional' | 'connections' | 'insights'>('overview');
+  let selectedMemory = $state<typeof filteredMatter[0] | null>(null);
 
   // Filter data based on viz filters
   const filteredMatter = $derived($filterMemoryMatter($matter));
@@ -30,10 +37,26 @@
     isLoading = false;
   });
 
+  function handleMemoryClick(id: string) {
+    const memory = filteredMatter.find(m => m.id === id);
+    if (memory) {
+      selectedMemory = memory;
+    }
+  }
+
+  function handleDateClick(date: string) {
+    // Filter to show only memories from this date
+    const memories = filteredMatter.filter(m => m.timestamp_actual === date);
+    if (memories.length > 0) {
+      selectedMemory = memories[0];
+    }
+  }
+
   const tabs = [
+    { id: 'overview' as const, label: 'Overview', icon: '◉' },
     { id: 'temporal' as const, label: 'Temporal', icon: '◷' },
     { id: 'patterns' as const, label: 'Patterns & Text', icon: '◈' },
-    { id: 'emotional' as const, label: 'Emotional', icon: '◉' },
+    { id: 'emotional' as const, label: 'Emotional', icon: '◇' },
     { id: 'connections' as const, label: 'Connections', icon: '◬' },
     { id: 'insights' as const, label: 'Insights', icon: '◆' }
   ];
@@ -82,6 +105,91 @@
 
       <!-- Tab Content -->
       <div class="tab-content">
+
+        <!-- OVERVIEW TAB -->
+        {#if activeTab === 'overview'}
+          <div class="viz-grid">
+            <div
+              class="viz-card surface wide"
+              class:expanded={expandedChart === 'timeline'}
+              class:hidden={expandedChart !== null && expandedChart !== 'timeline'}
+            >
+              <div class="viz-header">
+                <h3>Memory Timeline</h3>
+                <button class="expand-button" onclick={() => expandedChart = expandedChart === 'timeline' ? null : 'timeline'}>
+                  {expandedChart === 'timeline' ? '✕' : '⤢'}
+                </button>
+              </div>
+              <div class="viz-content">
+                <MemoryTimeline data={filteredMatter} onMemoryClick={handleMemoryClick} />
+              </div>
+            </div>
+
+            <div
+              class="viz-card surface"
+              class:expanded={expandedChart === 'calendar'}
+              class:hidden={expandedChart !== null && expandedChart !== 'calendar'}
+            >
+              <div class="viz-header">
+                <h3>Memory Calendar</h3>
+                <button class="expand-button" onclick={() => expandedChart = expandedChart === 'calendar' ? null : 'calendar'}>
+                  {expandedChart === 'calendar' ? '✕' : '⤢'}
+                </button>
+              </div>
+              <div class="viz-content">
+                <MemoryCalendar data={filteredMatter} onDateClick={handleDateClick} />
+              </div>
+            </div>
+
+            <div
+              class="viz-card surface"
+              class:expanded={expandedChart === 'peaks'}
+              class:hidden={expandedChart !== null && expandedChart !== 'peaks'}
+            >
+              <div class="viz-header">
+                <h3>Peak Moments</h3>
+                <button class="expand-button" onclick={() => expandedChart = expandedChart === 'peaks' ? null : 'peaks'}>
+                  {expandedChart === 'peaks' ? '✕' : '⤢'}
+                </button>
+              </div>
+              <div class="viz-content">
+                <PeakMoments data={filteredMatter} onMemoryClick={handleMemoryClick} />
+              </div>
+            </div>
+
+            <div
+              class="viz-card surface"
+              class:expanded={expandedChart === 'layers'}
+              class:hidden={expandedChart !== null && expandedChart !== 'layers'}
+            >
+              <div class="viz-header">
+                <h3>Layer Co-occurrence</h3>
+                <button class="expand-button" onclick={() => expandedChart = expandedChart === 'layers' ? null : 'layers'}>
+                  {expandedChart === 'layers' ? '✕' : '⤢'}
+                </button>
+              </div>
+              <div class="viz-content">
+                <LayerCooccurrence data={filteredMatter} onMemoryClick={handleMemoryClick} />
+              </div>
+            </div>
+
+            <div
+              class="viz-card surface wide"
+              class:expanded={expandedChart === 'tagcloud'}
+              class:hidden={expandedChart !== null && expandedChart !== 'tagcloud'}
+            >
+              <div class="viz-header">
+                <h3>Tag Cloud</h3>
+                <button class="expand-button" onclick={() => expandedChart = expandedChart === 'tagcloud' ? null : 'tagcloud'}>
+                  {expandedChart === 'tagcloud' ? '✕' : '⤢'}
+                </button>
+              </div>
+              <div class="viz-content">
+                <TagCloud data={filteredMatter} />
+              </div>
+            </div>
+          </div>
+        {/if}
 
         <!-- TEMPORAL TAB -->
         {#if activeTab === 'temporal'}
@@ -220,7 +328,7 @@
                 </button>
               </div>
               <div class="viz-content">
-                <EmotionalQuadrants data={filteredMatter} />
+                <EmotionalQuadrants data={filteredMatter} onMemoryClick={handleMemoryClick} />
               </div>
             </div>
 
@@ -320,11 +428,15 @@
   {/if}
 </div>
 
+<MemoryDetailModal memory={selectedMemory} onClose={() => selectedMemory = null} />
+
 <style>
   .visualize-page {
-    max-width: 1600px;
+    max-width: 100%;
+    width: 100%;
     margin: 0 auto;
     padding-bottom: var(--space-12);
+    overflow-x: hidden;
   }
 
   .page-header {
@@ -407,17 +519,25 @@
   /* Tab Content */
   .tab-content {
     min-height: 500px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   .viz-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: var(--space-6);
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
   }
 
   .viz-card {
     padding: var(--space-4);
     transition: all var(--duration-normal) var(--ease-water);
+    overflow: hidden;
+    min-width: 0;
   }
 
   .viz-card.wide {
@@ -430,13 +550,23 @@
 
   .viz-card.expanded {
     position: fixed;
-    inset: var(--space-4);
+    top: var(--space-4);
+    right: var(--space-4);
+    bottom: var(--space-4);
+    left: calc(240px + var(--space-4));
     z-index: 100;
     background: var(--void-1);
     border: 1px solid var(--border-visible);
     border-radius: var(--radius-lg);
     display: flex;
     flex-direction: column;
+  }
+
+  @media (max-width: 1024px) {
+    .viz-card.expanded {
+      left: var(--space-4);
+      top: calc(var(--space-16) + var(--space-4));
+    }
   }
 
   .viz-header {
@@ -477,6 +607,8 @@
     flex: 1;
     min-height: 300px;
     position: relative;
+    overflow: hidden;
+    width: 100%;
   }
 
   .viz-card.expanded .viz-content {

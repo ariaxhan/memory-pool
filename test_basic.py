@@ -6,7 +6,7 @@ from datetime import date
 
 # Test imports
 try:
-    from models import TimestampConfidence, SourceType, DecayState, SynthesisType
+    from models import TimestampConfidence, DecayState, SynthesisType
     print("✓ Models imported successfully")
 except Exception as e:
     print(f"✗ Error importing models: {e}")
@@ -25,7 +25,7 @@ try:
     memory = feed_memory(
         timestamp_actual=date(2024, 12, 15),
         timestamp_confidence=TimestampConfidence.EXACT,
-        source_type=SourceType.JOURNAL,
+        source_type="journal",
         raw="Difficult conversation with manager about project scope and boundaries",
         layers="work|self",
         tags="conflict,growth,boundaries",
@@ -46,7 +46,7 @@ try:
     memory2 = feed_memory(
         timestamp_actual=date(2024, 12, 20),
         timestamp_confidence=TimestampConfidence.EXACT,
-        source_type=SourceType.RECALL,
+        source_type="recall",
         raw="Realized I've been saying yes to everything. Need better boundaries.",
         layers="work|self",
         tags="boundaries,realization,growth",

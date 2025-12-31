@@ -73,7 +73,7 @@ python generate_historical_states.py --start 2024-01-01 --end 2025-12-31 --frequ
 ### Timeline Gaps
 - **What**: Periods > 30 days with no memories
 - **Why it matters**: Blind spots in your history
-- **How to fix**: Add memories from missing periods (use `recall` source)
+- **How to fix**: Add memories from missing periods (use `recall` or `fiction` source)
 
 ### Layer Imbalances
 - **What**: One life domain has 3× more entries than others
