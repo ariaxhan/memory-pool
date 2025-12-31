@@ -94,10 +94,16 @@ Extract the core pattern or insight. What medicine, material, fuel, or toxin eme
         elif "```" in response:
             response = response.split("```")[1].split("```")[0].strip()
 
-        # Find JSON object by regex (handles text before/after)
-        json_match = re.search(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', response, re.DOTALL)
+        # Find JSON object by regex - more robust pattern
+        # This will match a JSON object even if there's text before/after
+        json_match = re.search(r'\{[^{}]*"type"[^{}]*"concentration"[^{}]*\}', response, re.DOTALL)
         if json_match:
             response = json_match.group(0)
+        else:
+            # Try to find any JSON object
+            json_match = re.search(r'\{(?:[^{}]|(?:\{[^{}]*\}))*\}', response, re.DOTALL)
+            if json_match:
+                response = json_match.group(0)
 
         synthesis = json.loads(response)
 

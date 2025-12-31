@@ -16,6 +16,7 @@ from viz import (
     viz_timeline_density, viz_layer_heatmap, viz_toxicity_nutrient_scatter,
     viz_tag_cooccurrence, viz_synthesis_network, viz_all
 )
+from predict import PoolPredictor
 
 
 @click.group()
@@ -282,6 +283,140 @@ def all():
         viz_all()
     except Exception as e:
         click.echo(f"✗ Error generating visualizations: {e}", err=True)
+        raise click.Abort()
+
+
+@cli.command()
+@click.option('--target', type=click.Choice(['pool_health', 'synthesis_type', 'all']), required=True, help='Model to train')
+def train(target):
+    """
+    TRAIN — Train predictive models.
+
+    Example:
+        pool.py train --target all
+        pool.py train --target pool_health
+    """
+    try:
+        predictor = PoolPredictor()
+
+        if target in ['pool_health', 'all']:
+            click.echo("Training pool health model...")
+            result = predictor.train_pool_health()
+
+            if result['success']:
+                click.echo(f"✓ Pool health model trained")
+                click.echo(f"  Samples: {result['samples']}")
+                if result['accuracy']:
+                    click.echo(f"  Accuracy: {result['accuracy']:.2%}")
+                click.echo(f"  Model saved: {result['model_path']}")
+            else:
+                click.echo(f"✗ {result['error']}", err=True)
+                if target == 'pool_health':
+                    raise click.Abort()
+
+        if target in ['synthesis_type', 'all']:
+            click.echo("\nTraining synthesis type model...")
+            result = predictor.train_synthesis_type()
+
+            if result['success']:
+                click.echo(f"✓ Synthesis type model trained")
+                click.echo(f"  Samples: {result['samples']}")
+                if result['accuracy']:
+                    click.echo(f"  Accuracy: {result['accuracy']:.2%}")
+                click.echo(f"  Model saved: {result['model_path']}")
+            else:
+                click.echo(f"✗ {result['error']}", err=True)
+                if target == 'synthesis_type':
+                    raise click.Abort()
+
+    except Exception as e:
+        click.echo(f"✗ Error training model: {e}", err=True)
+        raise click.Abort()
+
+
+@cli.group()
+def predict():
+    """Predict pool health and synthesis types."""
+    pass
+
+
+@predict.command()
+@click.option('--days-back', type=int, default=7, help='Days of history to analyze')
+def health(days_back):
+    """
+    Predict next week's pool health from recent memories.
+
+    Example:
+        pool.py predict health
+        pool.py predict health --days-back 14
+    """
+    try:
+        predictor = PoolPredictor()
+        result = predictor.predict_health(days_back=days_back)
+
+        if result['success']:
+            click.echo("=" * 60)
+            click.echo(f"POOL HEALTH PREDICTION (analyzing {days_back} days)")
+            click.echo("=" * 60)
+            click.echo(f"Predicted Health: {result['prediction'].upper()}")
+            click.echo(f"Confidence: {result['confidence']:.1%}")
+            click.echo(f"\nMemories Analyzed: {result['memory_count']}")
+            click.echo(f"\nProbabilities:")
+            for health, prob in sorted(result['probabilities'].items(), key=lambda x: x[1], reverse=True):
+                click.echo(f"  {health}: {prob:.1%}")
+            click.echo("\nFeatures:")
+            for feat, val in result['features'].items():
+                click.echo(f"  {feat}: {val:.2f}")
+            click.echo("=" * 60)
+        else:
+            click.echo(f"✗ {result['error']}", err=True)
+            raise click.Abort()
+
+    except Exception as e:
+        click.echo(f"✗ Error predicting health: {e}", err=True)
+        raise click.Abort()
+
+
+@predict.command()
+@click.argument('matter_ids')
+def synthesis(matter_ids):
+    """
+    Predict synthesis type from memory matter IDs.
+
+    Example:
+        pool.py predict synthesis mm_001,mm_004,mm_009
+    """
+    try:
+        # Parse comma-separated IDs
+        ids = [id.strip() for id in matter_ids.split(',')]
+
+        predictor = PoolPredictor()
+        result = predictor.predict_synthesis(matter_ids=ids)
+
+        if result['success']:
+            click.echo("=" * 60)
+            click.echo(f"SYNTHESIS TYPE PREDICTION")
+            click.echo("=" * 60)
+            click.echo(f"Input Matter IDs: {', '.join(result['matter_ids'])}")
+            click.echo(f"Found: {len(result['found_ids'])}/{len(result['matter_ids'])} IDs")
+            click.echo(f"\nPredicted Type: {result['prediction'].upper()}")
+            click.echo(f"Confidence: {result['confidence']:.1%}")
+            click.echo(f"\nProbabilities:")
+            for syn_type, prob in sorted(result['probabilities'].items(), key=lambda x: x[1], reverse=True):
+                click.echo(f"  {syn_type}: {prob:.1%}")
+            click.echo("\nFeatures:")
+            for feat, val in result['features'].items():
+                if isinstance(val, (int, float)):
+                    click.echo(f"  {feat}: {val:.2f}")
+                else:
+                    click.echo(f"  {feat}: {val}")
+            click.echo("=" * 60)
+        else:
+            click.echo(f"✗ {result['error']}", err=True)
+            raise click.Abort()
+
+    except Exception as e:
+        click.echo(f"✗ Error predicting synthesis: {e}", err=True)
         raise click.Abort()
 
 

@@ -115,44 +115,57 @@ def feed_memory(
     return memory
 
 
-def observe_pool() -> PoolState:
+def observe_pool(as_of_date: Optional[date] = None) -> PoolState:
     """
     OBSERVE — Generate pool_state snapshot.
     Analyzes current state and detects distress signals.
+
+    Args:
+        as_of_date: Optional date to analyze pool state as it was at that time.
+                   If None, uses today and analyzes current state.
     """
     ensure_data_files()
-    
+
+    # Use today if no date specified
+    snapshot_date = as_of_date if as_of_date else date.today()
+
     df = pd.read_csv(MEMORY_MATTER_CSV)
-    
+
+    # Convert dates first
+    if len(df) > 0:
+        df['timestamp_actual'] = pd.to_datetime(df['timestamp_actual'])
+        df['source_date'] = pd.to_datetime(df['source_date'])
+
+        # Filter to memories that existed at the snapshot date
+        if as_of_date:
+            df = df[df['source_date'] <= pd.Timestamp(as_of_date)]
+
     if len(df) == 0:
         state = PoolState(
-            snapshot_date=date.today(),
+            snapshot_date=snapshot_date,
             health=PoolHealth.DISSOCIATED,
             matter_count=0,
-            active_synthesis="None - pool is empty",
-            distress_signals="No data in pool",
+            active_synthesis="None - pool is empty" if not as_of_date else "None - pool was empty",
+            distress_signals="No data in pool" if not as_of_date else "No data in pool at this date",
             contamination="None"
         )
     else:
-        # Convert dates
-        df['timestamp_actual'] = pd.to_datetime(df['timestamp_actual'])
-        df['source_date'] = pd.to_datetime(df['source_date'])
-        
         matter_count = len(df)
         
         # Analyze toxicity/nutrient distributions
         avg_toxicity = df['toxicity'].mean()
         avg_nutrient = df['nutrient_density'].mean()
         
-        # Detect health state
-        if avg_toxicity > 4:
-            health = PoolHealth.TRAUMATIZED
-        elif avg_toxicity > 3:
-            health = PoolHealth.STRESSED
-        elif avg_nutrient > 3.5:
-            health = PoolHealth.THRIVING
+        # Detect health state (thresholds calibrated to actual data distribution)
+        # Data ranges: toxicity 0-5 (median=2.0), nutrient 0-5 (median=4.0)
+        if avg_toxicity > 2.5:
+            health = PoolHealth.TRAUMATIZED  # High stress/pain
+        elif avg_toxicity >= 1.8 or (avg_nutrient <= 4.0 and avg_toxicity >= 1.5):
+            health = PoolHealth.STRESSED  # Moderate difficulty or mixed state
+        elif avg_nutrient > 4.0 and avg_toxicity < 1.8:
+            health = PoolHealth.THRIVING  # High insight, low pain
         else:
-            health = PoolHealth.STRESSED
+            health = PoolHealth.STRESSED  # Default cautious state
         
         # Detect distress signals
         distress_signals = []
@@ -185,8 +198,9 @@ def observe_pool() -> PoolState:
         if high_tox_count > matter_count * 0.3:
             distress_signals.append(f"High toxicity: {high_tox_count}/{matter_count} entries >= 4")
         
-        # Active synthesis (recent high-nutrient entries)
-        recent = df[df['source_date'] >= pd.Timestamp((datetime.now() - pd.Timedelta(days=7)).date())]
+        # Active synthesis (recent high-nutrient entries relative to snapshot_date)
+        week_before = snapshot_date - pd.Timedelta(days=7)
+        recent = df[df['source_date'] >= pd.Timestamp(week_before)]
         if len(recent) > 0:
             high_nutrient = recent[recent['nutrient_density'] >= 4]
             if len(high_nutrient) > 0:
@@ -204,7 +218,7 @@ def observe_pool() -> PoolState:
             contamination.append(f"Low nutrient density: {avg_nutrient:.2f}")
         
         state = PoolState(
-            snapshot_date=date.today(),
+            snapshot_date=snapshot_date,
             health=health,
             matter_count=matter_count,
             active_synthesis=active_synthesis,

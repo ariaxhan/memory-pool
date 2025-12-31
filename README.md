@@ -140,15 +140,105 @@ What the pool has grown/produced.
 
 ### 3. Pool States (`pool_states.csv`)
 
-Snapshots of pool health over time.
+**Pool states are snapshots of your memory pool's health over time.** Think of them as regular check-ups that analyze the current state of your memories and detect patterns, issues, and overall pool vitality.
+
+#### What Pool States Track
+
+Each pool state snapshot captures:
+
+1. **Health Status** (`health`): Overall pool condition
+   - `thriving`: High nutrient density (avg > 3.5), low toxicity
+   - `stressed`: Moderate toxicity (avg > 3) or low nutrients
+   - `traumatized`: High toxicity (avg > 4)
+   - `dissociated`: Empty pool or severe issues
+
+2. **Matter Count** (`matter_count`): Total number of memories in the pool
+
+3. **Active Synthesis** (`active_synthesis`): What the pool is currently processing
+   - Tracks recent high-nutrient entries (nutrient ≥ 4 from past 7 days)
+   - Shows integration activity for recent memories
+
+4. **Distress Signals** (`distress_signals`): Issues detected in the pool
+   - **Timeline gaps**: Periods > 30 days with no memories
+   - **Layer imbalances**: One life domain has 3× more entries than others
+   - **High toxicity concentration**: > 30% of memories have toxicity ≥ 4
+
+5. **Contamination** (`contamination`): Quality concerns
+   - High average toxicity (> 3.5)
+   - Low nutrient density (< 2)
+
+#### Why Pool States Matter
+
+- **Track Evolution**: See how your pool health changes as you add memories
+- **Detect Patterns**: Identify recurring issues (timeline gaps, layer imbalances)
+- **Enable ML Predictions**: Temporal diversity in pool states enables health forecasting
+- **Monitor Progress**: Watch your pool become healthier as you process difficult memories
+
+#### Creating Pool States
+
+**CLI:**
+```bash
+python pool.py observe [-v]
+```
+
+**Web App:**
+- Click "Create Snapshot" button on the Observe page
+- Or visit the Pool States History page and click "🔍 Create Snapshot"
+
+**Automatic Creation:**
+- Pool states are automatically created when you call the `/pool/state` API endpoint
+- The `observe` command creates a snapshot each time it runs
+
+#### Viewing Pool State History
+
+**Web App:**
+- Navigate to **History** in the sidebar (📊 icon)
+- View interactive charts showing:
+  - Health status over time
+  - Matter count growth
+  - Health distribution (pie chart)
+  - Distress signals timeline
+- See detailed table of all snapshots with expandable distress signals
+
+**CLI:**
+- Pool states are saved to `data/pool_states.csv`
+- View with any CSV tool or `cat data/pool_states.csv`
+
+#### Generating Historical Pool States
+
+If all your pool states are from the same date (limiting ML capabilities), you can generate historical snapshots:
+
+```bash
+# Generate monthly snapshots for 2024
+python generate_historical_states.py --start 2024-01-01 --end 2024-12-31 --frequency monthly
+
+# Generate weekly snapshots for last 6 months
+python generate_historical_states.py --start 2024-07-01 --end 2024-12-31 --frequency weekly
+
+# Preview without saving
+python generate_historical_states.py --start 2024-01-01 --end 2024-12-31 --frequency monthly --dry-run
+
+# Clear existing states and regenerate
+python generate_historical_states.py --start 2024-01-01 --end 2024-12-31 --frequency monthly --clear-existing
+```
+
+This script analyzes what your pool looked like at different points in time based on when memories were added (`source_date`), creating temporal diversity for ML training.
+
+#### Best Practices
+
+1. **Create snapshots regularly** (weekly or after major memory imports)
+2. **Track temporal diversity** for better ML predictions
+3. **Monitor distress signals** to identify areas needing attention
+4. **Compare snapshots** to see how pool health evolves
+5. **Generate historical states** if starting with existing memories
 
 **Fields:**
-- `snapshot_date`: Date of snapshot
+- `snapshot_date`: Date of snapshot (YYYY-MM-DD)
 - `health`: thriving | stressed | traumatized | dissociated
 - `matter_count`: Total memory_matter entries
 - `active_synthesis`: What's currently being processed
-- `distress_signals`: What the pool is signaling
-- `contamination`: What's poisoning the process
+- `distress_signals`: Detected issues (semicolon-separated)
+- `contamination`: Quality concerns
 
 ## CLI Commands
 
