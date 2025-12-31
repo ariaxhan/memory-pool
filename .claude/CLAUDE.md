@@ -6,6 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Synthesis Pool** is a personal data archaeology system that treats memories and life experiences as "memory matter" that can be processed, synthesized, and analyzed. It combines a CLI tool, FastAPI backend, and SvelteKit frontend, all sharing a single CSV-based data store.
 
+### Design Rules (CRITICAL)
+- **NO EMOJIS** anywhere in the codebase
+- **DARK MODE ONLY** - bioluminescent void theme (see app.css)
+- **ALWAYS STYLE FORM ELEMENTS** - dropdowns, inputs, buttons must use design system variables
+- **USE DESIGN TOKENS** - all styling must reference CSS variables from app.css (--void-*, --glow-*, --text-*, etc)
+- **SCOPED STYLES** - all component styles must be scoped within `<style>` tags 
+
 ### Core Metaphor
 - **Memory Matter**: Raw inputs (journal entries, recalled memories, artifacts)
 - **Pool**: Processing substrate that metabolizes inputs
@@ -83,10 +90,16 @@ python -m pytest
 
 ### Stack
 - **Backend**: FastAPI + Uvicorn (Python 3.11+)
-- **Frontend**: SvelteKit 2.49 + TypeScript 5.9 + Vite 7.2
+- **Frontend**: SvelteKit 2.49 + Svelte 5 (runes mode) + TypeScript 5.9 + Vite 7.2
 - **Visualization**: Plotly.js (interactive charts)
 - **Data**: CSV files in `/data/` (single source of truth)
 - **CLI**: Click (Python CLI framework)
+
+### Svelte 5 Architecture
+- **Runes-based reactivity**: Uses `$state`, `$derived`, `$props` (NOT legacy stores in components)
+- **No preprocessors**: Uses `vitePreprocess()` only
+- **TypeScript support**: Full type safety with `.svelte` files and `lang="ts"` in script tags
+- **Component structure**: `<script>`, `<template>`, `<style scoped>` pattern
 
 ### Data Flow
 
@@ -216,6 +229,115 @@ The `.cursor/commands/` directory contains operational commands:
 
 These commands reference the governance docs for context.
 
+## Svelte 5 Component Guidelines
+
+### Component Structure
+```svelte
+<script lang="ts">
+  // 1. Imports first
+  import { someStore } from '$lib/stores/store';
+  
+  // 2. Props using $props() rune
+  let { propName, optional = 'default' }: { propName: string; optional?: string } = $props();
+  
+  // 3. Local state using $state() rune
+  let count = $state(0);
+  
+  // 4. Derived values using $derived() rune
+  let doubled = $derived(count * 2);
+  
+  // 5. Functions
+  function handleClick() {
+    count++;
+  }
+</script>
+
+<!-- Template with proper event handlers -->
+<button onclick={handleClick}>
+  {count}
+</button>
+
+<style>
+  /* Scoped styles using design tokens */
+  button {
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+  
+  button:hover {
+    background: var(--surface-2);
+    border-color: var(--border-visible);
+  }
+</style>
+```
+
+### Form Element Styling (CRITICAL)
+**ALL form elements MUST be styled**. Never use unstyled `<select>`, `<input>`, `<textarea>`, or `<button>` elements.
+
+```svelte
+<style>
+  /* Dropdown/Select styling */
+  select {
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+  
+  select:focus {
+    outline: none;
+    border-color: var(--glow-cyan);
+  }
+  
+  /* Input styling */
+  input {
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: var(--text-sm);
+  }
+  
+  input:focus {
+    outline: none;
+    border-color: var(--glow-cyan);
+  }
+</style>
+```
+
+### Reactivity Patterns
+- **State**: Use `$state()` for reactive values that can change
+- **Derived**: Use `$derived()` for computed values based on state
+- **Props**: Use `$props()` to receive data from parent components
+- **Stores**: Import from `$lib/stores/*` and access with `$` prefix (e.g., `$matter`)
+- **Event handlers**: Use `onclick`, `oninput`, etc. (NOT `on:click`)
+
+### Common Mistakes to Avoid
+1. **DON'T** use `on:click` - use `onclick` instead (Svelte 5 syntax)
+2. **DON'T** use `let:` slot props - use `$props()` instead
+3. **DON'T** use `export let` - use `$props()` instead
+4. **DON'T** leave form elements unstyled
+5. **DON'T** use emojis in any UI text
+6. **DON'T** use light colors - stick to the dark void theme
+
+### Design System Reference
+See `frontend/src/app.css` for the complete design system. Key variables:
+- **Backgrounds**: `--void-0` through `--void-5` (darkest to lightest)
+- **Accents**: `--glow-amber`, `--glow-coral`, `--glow-cyan`, `--glow-teal`, `--glow-violet`
+- **Text**: `--text-primary`, `--text-secondary`, `--text-muted`, `--text-ghost`
+- **Spacing**: `--space-1` through `--space-16`
+- **Borders**: `--border-subtle`, `--border-visible`
+- **Surfaces**: `--surface-0` through `--surface-3`
+
 ## Common Development Tasks
 
 ### Adding a New API Endpoint
@@ -227,9 +349,14 @@ These commands reference the governance docs for context.
 
 ### Adding a New Frontend Component
 1. Create component in `src/lib/components/[feature]/`
-2. Import and use in appropriate route
-3. Connect to stores for reactive data
-4. Test in browser with `npm run dev`
+2. Use Svelte 5 runes syntax (`$state`, `$derived`, `$props`)
+3. **ALWAYS include scoped `<style>` tag** with proper design tokens
+4. **STYLE ALL FORM ELEMENTS** (dropdowns, inputs, buttons)
+5. Use `onclick` not `on:click` for event handlers
+6. Import and use in appropriate route
+7. Connect to stores for reactive data (access with `$` prefix)
+8. Test in browser with `npm run dev`
+9. Run `npm run check` for type safety
 
 ### Adding a CSV Field
 1. Update schema in `.pool/MEMBRANE.md`

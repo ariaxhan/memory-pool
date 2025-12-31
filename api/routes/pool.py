@@ -204,77 +204,135 @@ def call_ollama(prompt: str, system: str = None, max_tokens: int = 400) -> str:
 
 
 def generate_health_insight(stats: dict, state: dict) -> str:
-    """Generate insight about pool health and what it means."""
-    system = "You are analyzing Aria's personal memory data. Speak directly to her. Be honest, perceptive, and insightful. Each analysis should be unique - find something NEW to notice. Respond in 2-3 clear paragraphs."
+    """Generate insight about what your memories reveal about your emotional/mental health."""
+    system = "You are a perceptive analyst helping Aria understand what her memories reveal about her emotional and mental state. Speak directly to her. Be honest, compassionate, and insightful. Focus on the CONTENT of her memories - what she's experiencing, feeling, and going through. Respond in 2-3 clear paragraphs."
 
-    # Add variety by including different contextual details
-    layers = stats.get('layer_distribution', {})
-    top_layers = sorted(layers.items(), key=lambda x: x[1], reverse=True)[:3]
-    layer_context = ", ".join([f"{k} ({v})" for k, v in top_layers]) if top_layers else "none"
+    # Get actual memory content to analyze
+    matter_path = DATA_DIR / "memory_matter.csv"
+    recent_memories = []
+    
+    if matter_path.exists():
+        df = pd.read_csv(matter_path)
+        if not df.empty:
+            # Get 15 most recent memories
+            df_sorted = df.sort_values(by='timestamp_actual', ascending=False).head(15)
+            recent_memories = df_sorted['raw'].tolist()
+    
+    memories_text = "\n".join([f"- {mem}" for mem in recent_memories[:10]])  # Show 10 most recent
 
-    prompt = f"""Aria, analyzing your current memory pool state:
+    prompt = f"""Aria, I'm looking at what you've been experiencing recently:
 
-Health: {state.get('health', 'unknown')}
-{stats['matter_count']} total memories, {stats['synthesis_count']} syntheses created
-Toxicity level: {stats['avg_toxicity']}/5
-Nutrient density: {stats['avg_nutrient']}/5
-Top life areas: {layer_context}
+Recent memories:
+{memories_text}
 
-Look beyond the obvious. What's the underlying story here? What does this balance (or imbalance) reveal about where you are right now? Be specific and perceptive."""
+Based on what you're actually going through - the experiences, relationships, and moments you've recorded - what does this tell me about your emotional and mental state right now? What patterns do I see in how you're feeling, what you're struggling with, or what's bringing you joy or pain?
 
-    return call_ollama(prompt, system, max_tokens=350)
+Don't talk about the pool or data structures. Talk about YOU - your emotional reality, your relationships, your inner experience. What's really going on?"""
+
+    return call_ollama(prompt, system, max_tokens=400)
 
 
 def generate_pattern_insight(stats: dict) -> str:
-    """Generate insight about patterns in the data."""
-    system = "You are analyzing Aria's personal memory data. Speak directly to her. Be honest, perceptive, and look for unexpected patterns. Don't just describe - interpret what the patterns MEAN. Each analysis should reveal something new. Respond in 2-3 clear paragraphs."
+    """Generate insight about patterns in your life and behavior."""
+    system = "You are a perceptive analyst helping Aria see patterns in her life, relationships, and behavior. Speak directly to her. Be honest and insightful. Look at what she's DOING, who she's with, what keeps happening. Find the threads that connect her experiences. Respond in 2-3 clear paragraphs."
 
-    # Format distributions with more context
-    layers = stats.get('layer_distribution', {})
-    types = stats.get('type_distribution', {})
-    decay = stats.get('decay_distribution', {})
+    # Get actual memory content and tags to analyze
+    matter_path = DATA_DIR / "memory_matter.csv"
+    synthesis_path = DATA_DIR / "synthesis_outputs.csv"
+    
+    memories_sample = []
+    all_tags = []
+    synthesis_labels = []
+    
+    if matter_path.exists():
+        df = pd.read_csv(matter_path)
+        if not df.empty:
+            # Get diverse sample - recent and high-impact
+            recent = df.sort_values(by='timestamp_actual', ascending=False).head(20)
+            memories_sample = recent['raw'].tolist()[:12]
+            
+            # Collect all tags to find recurring themes
+            for tags in df['tags'].dropna():
+                all_tags.extend([t.strip() for t in tags.split(',')])
+    
+    if synthesis_path.exists():
+        df_syn = pd.read_csv(synthesis_path)
+        if not df_syn.empty:
+            synthesis_labels = df_syn['label'].tolist()[:10]
+    
+    # Find most common patterns/tags
+    from collections import Counter
+    tag_counts = Counter(all_tags)
+    top_patterns = [tag for tag, count in tag_counts.most_common(8) if tag.startswith('pattern:')]
+    top_themes = [tag for tag, count in tag_counts.most_common(10) if not tag.startswith('pattern:')]
+    
+    memories_text = "\n".join([f"- {mem}" for mem in memories_sample[:10]])
+    patterns_text = ", ".join(top_patterns[:5]) if top_patterns else "none identified yet"
+    themes_text = ", ".join(top_themes[:8]) if top_themes else "none identified yet"
 
-    # Calculate ratios and trends for richer analysis
-    total_matter = stats.get('matter_count', 1)
-    synthesis_ratio = stats.get('synthesis_count', 0) / max(total_matter, 1)
+    prompt = f"""Aria, looking at what you've been experiencing:
 
-    prompt = f"""Aria, examining the patterns in your {total_matter} memories:
+Sample of your memories:
+{memories_text}
 
-Life layer distribution: {', '.join(f'{k}={v}' for k, v in sorted(layers.items(), key=lambda x: x[1], reverse=True)[:5])}
-Synthesis types created: {', '.join(f'{k}={v}' for k, v in sorted(types.items(), key=lambda x: x[1], reverse=True))}
-Decay distribution: {', '.join(f'{k}={v}' for k, v in decay.items())}
-Synthesis rate: {synthesis_ratio:.2%} of memories synthesized
+Recurring patterns I see tagged: {patterns_text}
+Recurring themes: {themes_text}
 
-What hidden patterns emerge? What's surprising or notable about these distributions? What do the gaps or imbalances reveal? Look for what's NOT obvious."""
+What patterns do you see in YOUR LIFE here? Not in the data - in your actual behavior, relationships, choices, reactions. What keeps happening? What cycles are you in? What connects these experiences? What would someone who loves you notice about how you're moving through the world?"""
 
-    return call_ollama(prompt, system, max_tokens=350)
+    return call_ollama(prompt, system, max_tokens=400)
 
 
 def generate_action_insight(stats: dict, state: dict) -> str:
-    """Generate actionable recommendations."""
-    system = "You are giving Aria direct, specific, actionable advice. Don't be generic - give her CONCRETE next steps based on the actual data. Each recommendation should be unique and tailored. Respond in 2-3 clear paragraphs."
+    """Generate real-world actionable recommendations for your life."""
+    system = "You are giving Aria direct, specific, actionable advice for her ACTUAL LIFE - not for managing data. Based on what she's experiencing, what should she DO in the real world? Be honest, direct, and concrete. Respond in 2-3 clear paragraphs."
 
-    layers = stats.get('layer_distribution', {})
-    types = stats.get('type_distribution', {})
-    decay = stats.get('decay_distribution', {})
+    # Get actual memory content to understand what's happening
+    matter_path = DATA_DIR / "memory_matter.csv"
+    synthesis_path = DATA_DIR / "synthesis_outputs.csv"
+    
+    recent_memories = []
+    high_toxicity = []
+    recent_syntheses = []
+    
+    if matter_path.exists():
+        df = pd.read_csv(matter_path)
+        if not df.empty:
+            # Get recent memories
+            recent = df.sort_values(by='timestamp_actual', ascending=False).head(15)
+            recent_memories = recent['raw'].tolist()[:8]
+            
+            # Get high toxicity memories
+            toxic = df[df['toxicity'] >= 4].sort_values(by='timestamp_actual', ascending=False).head(5)
+            high_toxicity = toxic['raw'].tolist()
+    
+    if synthesis_path.exists():
+        df_syn = pd.read_csv(synthesis_path)
+        if not df_syn.empty:
+            recent_syn = df_syn.sort_values(by='harvest_date', ascending=False).head(5)
+            recent_syntheses = [
+                f"{row['label']}: {row['description']}" 
+                for _, row in recent_syn.iterrows()
+            ]
+    
+    memories_text = "\n".join([f"- {mem}" for mem in recent_memories[:6]])
+    toxic_text = "\n".join([f"- {mem}" for mem in high_toxicity[:3]]) if high_toxicity else "None recently"
+    syntheses_text = "\n".join([f"- {syn}" for syn in recent_syntheses[:3]]) if recent_syntheses else "None yet"
 
-    # Find what's underrepresented
-    top_layer = max(layers.items(), key=lambda x: x[1])[0] if layers else "unknown"
-    bottom_layers = sorted(layers.items(), key=lambda x: x[1])[:2]
-    underrep_layers = ", ".join([k for k, v in bottom_layers]) if bottom_layers else "none"
+    prompt = f"""Aria, based on what you're actually going through:
 
-    composting_count = decay.get('composting', 0)
-    fresh_count = decay.get('fresh', 0)
+Recent experiences:
+{memories_text}
 
-    prompt = f"""Aria, here's where you are:
-Health: {state.get('health', 'unknown')}
-{stats['matter_count']} memories, {stats['synthesis_count']} syntheses
-Focus: {top_layer} (dominant)
-Underrepresented: {underrep_layers}
-Toxicity: {stats['avg_toxicity']}/5 | Nutrient: {stats['avg_nutrient']}/5
-Processing: {fresh_count} fresh, {composting_count} composting
+Difficult/toxic experiences:
+{toxic_text}
 
-What's your next move? Don't give me platitudes - tell me EXACTLY what to do. What specific memories should I add? What area needs attention? What should I synthesize? Be concrete and direct."""
+Insights you've already extracted:
+{syntheses_text}
+
+What should you DO in your actual life right now? Not "add more memories" or "synthesize this" - real actions. Should you reach out to someone? Set a boundary? Change something? Pay attention to something? What concrete steps would help you based on what you're experiencing?
+
+Be specific and direct. Give me 2-3 real actions I can take in my life."""
 
     return call_ollama(prompt, system, max_tokens=450)
 
@@ -282,12 +340,12 @@ What's your next move? Don't give me platitudes - tell me EXACTLY what to do. Wh
 @router.get("/insights")
 async def get_pool_insights():
     """
-    Generate LLM-powered insights about the pool state and save to CSV.
+    Generate LLM-powered insights about your life based on memory content.
 
     Returns three types of insights:
-    - health: What the current state means
-    - patterns: What patterns emerge from the data
-    - actions: What you should do next
+    - health: What your memories reveal about your emotional/mental state
+    - patterns: What patterns emerge in your life, relationships, and behavior
+    - actions: Real-world actions you can take in your life (not pool management)
     """
     try:
         # Get current data
@@ -363,25 +421,40 @@ async def get_insights_history(
 
 
 def generate_distress_analysis(state: dict, stats: dict) -> str:
-    """Generate LLM-powered analysis of distress signals."""
-    system = "You are analyzing Aria's memory pool for distress signals. Speak directly to her. Be honest, perceptive, and compassionate. Focus on what the gaps and imbalances mean. Respond in 2-3 clear, direct paragraphs."
+    """Generate analysis of emotional distress and crisis points."""
+    system = "You are analyzing Aria's emotional distress and crisis points. Speak directly to her with compassion and honesty. Look at the painful, difficult, crisis moments. What's happening? What does she need? Respond in 2-3 clear, direct paragraphs."
 
-    # Parse distress signals
-    distress = state.get('distress_signals', 'None detected')
-    contamination = state.get('contamination', 'None detected')
+    # Get high-toxicity and crisis memories
+    matter_path = DATA_DIR / "memory_matter.csv"
     
-    # Extract specific issues
-    layers = stats.get('layer_distribution', {})
+    distress_memories = []
+    crisis_tags = []
     
-    prompt = f"""Aria, analyzing your memory pool's distress signals:
+    if matter_path.exists():
+        df = pd.read_csv(matter_path)
+        if not df.empty:
+            # Get high toxicity memories
+            toxic = df[df['toxicity'] >= 4].sort_values(by='timestamp_actual', ascending=False).head(10)
+            distress_memories = toxic['raw'].tolist()
+            
+            # Look for crisis-related tags
+            for tags in toxic['tags'].dropna():
+                tag_list = [t.strip() for t in tags.split(',')]
+                crisis_tags.extend([t for t in tag_list if any(word in t.lower() for word in ['crisis', 'fear', 'panic', 'breakdown', 'trauma', 'hurt', 'pain'])])
+    
+    distress_text = "\n".join([f"- {mem}" for mem in distress_memories[:8]])
+    crisis_themes = ", ".join(set(crisis_tags[:10])) if crisis_tags else "none tagged"
+    
+    prompt = f"""Aria, looking at your most difficult moments:
 
-Current State:
-- Health: {state.get('health', 'unknown')}
-- Distress signals: {distress}
-- Contamination: {contamination}
-- Layer distribution: {', '.join(f'{k}={v}' for k, v in sorted(layers.items(), key=lambda x: x[1], reverse=True))}
+High-distress experiences:
+{distress_text}
 
-What do these signals mean? What's really going on beneath the surface? What should you pay attention to?"""
+Crisis themes: {crisis_themes}
+
+What's happening in these moments? What patterns of distress or crisis do you see? What are you going through emotionally? What do you need - not for the pool, but for YOU? What would help?
+
+Be honest about what you see. Don't minimize it."""
 
     return call_ollama(prompt, system, max_tokens=400)
 
@@ -389,10 +462,10 @@ What do these signals mean? What's really going on beneath the surface? What sho
 @router.get("/distress-analysis")
 async def get_distress_analysis():
     """
-    Generate LLM-powered analysis of distress signals.
+    Generate LLM-powered analysis of emotional distress and crisis points.
     
-    Returns a deep analysis of what the distress signals mean,
-    what patterns they reveal, and what to do about them.
+    Returns an analysis of your most difficult/painful experiences,
+    what patterns of distress emerge, and what you might need.
     """
     try:
         # Get current data
