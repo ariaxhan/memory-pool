@@ -143,7 +143,7 @@ Visualization & Display
 - **id**: mm_NNN (unique identifier)
 - **timestamp_actual**: YYYY-MM-DD (when memory occurred)
 - **timestamp_confidence**: exact|month|quarter|fuzzy
-- **source_type**: journal|recall|artifact|external
+- **source_type**: dynamic
 - **source_date**: YYYY-MM-DD (when fed to pool)
 - **raw**: The actual memory content
 - **layers**: Pipe-separated (work|self|relational|environmental|financial)

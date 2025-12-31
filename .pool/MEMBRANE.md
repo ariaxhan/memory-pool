@@ -16,7 +16,7 @@ id,timestamp_actual,timestamp_confidence,source_type,source_date,raw,layers,tags
 | `id` | string | `mm_NNN` | Yes | Unique identifier, auto-increment |
 | `timestamp_actual` | date | `YYYY-MM-DD` | Yes | When the memory occurred |
 | `timestamp_confidence` | enum | `exact\|month\|quarter\|fuzzy` | Yes | Confidence in timestamp |
-| `source_type` | enum | `journal\|recall\|artifact\|external` | Yes | Origin of memory |
+| `source_type` | enum | `journal\|recall\|artifact\|external\|fiction` | Yes | Origin of memory |
 | `source_date` | date | `YYYY-MM-DD` | Yes | When memory was fed to pool |
 | `raw` | text | Quoted if contains commas | Yes | The actual memory content |
 | `layers` | string | Pipe-separated: `work\|self\|relational\|environmental\|financial` | Yes | Life layers affected |
