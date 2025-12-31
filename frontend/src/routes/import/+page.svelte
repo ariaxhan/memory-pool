@@ -11,6 +11,12 @@
   let importResult = $state<{ imported: number; errors: any[] } | null>(null);
   let showSuccess = $state(false);
 
+  // Computed: only actual errors block import, not warnings
+  const blockingErrors = $derived(validationErrors.filter(e => e.severity !== 'warning'));
+  
+  // Computed: count of valid rows that will actually be imported
+  const validRowCount = $derived(parsedData.filter(row => !row._invalidTimestamp).length);
+
   async function handleFileLoad(content: string) {
     importResult = null;
     showSuccess = false;
@@ -23,11 +29,14 @@
   }
 
   async function handleImport() {
-    if (validationErrors.length > 0) return;
+    if (blockingErrors.length > 0) return;
 
     isImporting = true;
     try {
-      const result = await importMatter(parsedData);
+      // Filter out rows with invalid timestamps before importing
+      const validRows = parsedData.filter(row => !row._invalidTimestamp);
+      
+      const result = await importMatter(validRows);
       importResult = result;
 
       if (result.errors.length === 0) {
@@ -35,6 +44,7 @@
         // Reset after success animation
         setTimeout(() => {
           parsedData = [];
+          validationErrors = [];
           showSuccess = false;
         }, 2000);
       }
@@ -96,13 +106,13 @@
           <button
             class="import-button"
             onclick={handleImport}
-            disabled={validationErrors.length > 0 || isImporting}
+            disabled={blockingErrors.length > 0 || isImporting}
           >
             {#if isImporting}
               <span class="button-spinner"></span>
               Importing...
             {:else}
-              Import {parsedData.length} entries
+              Import {validRowCount} {validRowCount !== parsedData.length ? `of ${parsedData.length}` : ''} entries
             {/if}
           </button>
         </div>

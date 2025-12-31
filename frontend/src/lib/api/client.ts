@@ -109,6 +109,21 @@ export const api = {
     return request('/pool/insights');
   },
 
+  async getDistressAnalysis(): Promise<any> {
+    return request('/pool/distress-analysis');
+  },
+
+  async getInsightsHistory(filters: Record<string, unknown> = {}): Promise<any> {
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        params.append(key, String(value));
+      }
+    });
+    const query = params.toString();
+    return request(`/pool/insights/history${query ? `?${query}` : ''}`);
+  },
+
   // Export
   async exportMatterCSV(): Promise<Blob> {
     const response = await fetch(`${API_BASE}/export/matter.csv`);

@@ -125,7 +125,13 @@ export async function deleteMatter(id: string): Promise<void> {
 }
 
 export async function importMatter(rows: Record<string, unknown>[]): Promise<{ imported: number; errors: any[] }> {
-  const result = await api.importMatter(rows);
+  // Clean internal flags before sending to API
+  const cleanedRows = rows.map(row => {
+    const { _invalidTimestamp, ...cleanRow } = row;
+    return cleanRow;
+  });
+  
+  const result = await api.importMatter(cleanedRows);
   // Refresh the matter list after import
   await fetchMatter({});
   return result;

@@ -3,13 +3,15 @@
  */
 
 export interface ParsedRow {
-  [key: string]: string | number;
+  [key: string]: string | number | boolean | undefined;
+  _invalidTimestamp?: boolean; // Internal flag for tracking sanitized timestamps
 }
 
 export interface ValidationError {
   row: number;
   field: string;
   message: string;
+  severity?: 'error' | 'warning'; // warnings don't block import
 }
 
 const REQUIRED_FIELDS = ['timestamp_actual', 'raw', 'layers', 'toxicity', 'nutrient_density'];
@@ -42,6 +44,15 @@ export function parseCSV(content: string): ParsedRow[] {
       // Convert numeric fields
       if (header === 'toxicity' || header === 'nutrient_density' || header === 'concentration') {
         row[header] = parseInt(value, 10) || 0;
+      } else if (header === 'timestamp_actual') {
+        // Sanitize timestamp_actual: if invalid format, set to null and flag it
+        const dateStr = value.trim();
+        if (dateStr && !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          row[header] = ''; // Empty string will be treated as null by backend
+          row._invalidTimestamp = true; // Flag for validation
+        } else {
+          row[header] = dateStr;
+        }
       } else {
         row[header] = value;
       }
@@ -97,25 +108,23 @@ export function validateMatterRows(rows: ParsedRow[]): ValidationError[] {
     // Check required fields
     REQUIRED_FIELDS.forEach(field => {
       if (!row[field] && row[field] !== 0) {
-        errors.push({
-          row: rowNum,
-          field,
-          message: `Missing required field: ${field}`
-        });
+        // Special handling for timestamp_actual with invalid format
+        if (field === 'timestamp_actual' && row._invalidTimestamp) {
+          errors.push({
+            row: rowNum,
+            field,
+            message: 'Invalid date format - row will be skipped during import. Expected: YYYY-MM-DD',
+            severity: 'warning'
+          });
+        } else {
+          errors.push({
+            row: rowNum,
+            field,
+            message: `Missing required field: ${field}`
+          });
+        }
       }
     });
-
-    // Validate timestamp_actual format
-    if (row.timestamp_actual) {
-      const dateStr = String(row.timestamp_actual);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-        errors.push({
-          row: rowNum,
-          field: 'timestamp_actual',
-          message: 'Invalid date format. Expected: YYYY-MM-DD'
-        });
-      }
-    }
 
     // Validate source_type
     if (row.source_type && !VALID_SOURCE_TYPES.includes(String(row.source_type))) {

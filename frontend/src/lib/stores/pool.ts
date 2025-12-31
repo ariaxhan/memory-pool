@@ -31,6 +31,14 @@ export interface PoolInsights {
   error?: string;
 }
 
+export interface DistressAnalysis {
+  analysis: string;
+  raw_signals: string;
+  raw_contamination: string;
+  generated_at: string;
+  error?: string;
+}
+
 // Stores
 export const poolState = writable<PoolState>({
   snapshot_date: null,
@@ -52,10 +60,12 @@ export const poolStats = writable<PoolStats>({
 });
 
 export const poolInsights = writable<PoolInsights | null>(null);
+export const distressAnalysis = writable<DistressAnalysis | null>(null);
 
 export const poolLoading = writable(false);
 export const poolError = writable<string | null>(null);
 export const insightsLoading = writable(false);
+export const distressLoading = writable(false);
 
 // Actions
 export async function fetchPoolState(): Promise<void> {
@@ -108,6 +118,27 @@ export async function fetchPoolInsights(): Promise<void> {
     });
   } finally {
     insightsLoading.set(false);
+  }
+}
+
+export async function fetchDistressAnalysis(): Promise<void> {
+  distressLoading.set(true);
+
+  try {
+    const data = await api.getDistressAnalysis();
+    distressAnalysis.set(data);
+  } catch (error) {
+    console.error('Failed to fetch distress analysis:', error);
+    // Set error state but keep UI functional
+    distressAnalysis.set({
+      analysis: 'Analysis unavailable. Could not generate distress analysis. Ensure Ollama is running.',
+      raw_signals: 'Error',
+      raw_contamination: 'Error',
+      generated_at: new Date().toISOString(),
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  } finally {
+    distressLoading.set(false);
   }
 }
 

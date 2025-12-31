@@ -6,6 +6,7 @@
     { path: '/matter', label: 'Matter', icon: '◈', description: 'Memory matter' },
     { path: '/synthesize', label: 'Synthesize', icon: '◇', description: 'Outputs' },
     { path: '/bacteria', label: 'Bacteria', icon: '◎', description: 'Auto-synthesis' },
+    { path: '/insights', label: 'Insights', icon: '◆', description: 'Analysis history' },
     { path: '/visualize', label: 'Visualize', icon: '◐', description: 'Charts' },
     { path: '/import', label: 'Import', icon: '↓', description: 'Feed data' },
   ];

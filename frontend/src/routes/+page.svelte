@@ -4,8 +4,7 @@
   import DistressSignals from '$lib/components/pool/DistressSignals.svelte';
   import RecentActivity from '$lib/components/pool/RecentActivity.svelte';
   import PoolStats from '$lib/components/pool/PoolStats.svelte';
-  import PoolInsights from '$lib/components/pool/PoolInsights.svelte';
-  import { poolState, poolStats, poolInsights, insightsLoading, fetchPoolState, fetchPoolStats, fetchPoolInsights } from '$lib/stores/pool';
+  import { poolState, poolStats, fetchPoolState, fetchPoolStats } from '$lib/stores/pool';
   import { fetchMatter, matter } from '$lib/stores/matter';
 
   onMount(() => {
@@ -13,10 +12,6 @@
     fetchPoolStats();
     fetchMatter({ limit: 5 });
   });
-
-  function handleGenerateInsights() {
-    fetchPoolInsights();
-  }
 </script>
 
 <div class="observe-page animate-fade-in">
@@ -49,21 +44,6 @@
       <RecentActivity items={$matter.slice(0, 5)} />
     </section>
   </div>
-
-  <!-- LLM Insights Section -->
-  <section class="insights-section surface p-6">
-    <div class="insights-header">
-      <h3 class="section-title">Pool Insights</h3>
-      <button
-        class="btn btn-secondary"
-        onclick={handleGenerateInsights}
-        disabled={$insightsLoading}
-      >
-        {$insightsLoading ? 'Generating...' : $poolInsights ? 'Refresh Insights' : 'Generate Insights'}
-      </button>
-    </div>
-    <PoolInsights insights={$poolInsights} loading={$insightsLoading} />
-  </section>
 </div>
 
 <style>
@@ -130,21 +110,6 @@
     text-transform: uppercase;
     color: var(--text-secondary);
     margin-bottom: var(--space-4);
-  }
-
-  .insights-section {
-    margin-top: var(--space-6);
-  }
-
-  .insights-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: var(--space-4);
-  }
-
-  .insights-header .section-title {
-    margin-bottom: 0;
   }
 
   @media (max-width: 900px) {
