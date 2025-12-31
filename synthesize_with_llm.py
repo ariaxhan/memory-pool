@@ -6,48 +6,17 @@ The bacteria metabolizes memory matter into synthesis outputs using local Ollama
 """
 
 import json
-import requests
+import re
 from datetime import datetime
 from pathlib import Path
 import pandas as pd
-from constants import BACTERIA_SYSTEM_PROMPT
+
+from llm import ollama
+from llm.prompts.system import BACTERIA
+from llm.prompts.synthesis import synthesis_prompt
 
 
-# Configuration
-OLLAMA_URL = "http://localhost:11434/api/chat"
-MODEL = "llama3.2"  # Change to whatever model you have pulled
 DATA_DIR = Path(__file__).parent / "data"
-
-
-def call_ollama(prompt: str, system: str = None) -> str:
-    """Call Ollama API - dead simple."""
-    # Inject current datetime context into system prompt
-    datetime_context = f"Current date and time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
-
-    messages = []
-    if system:
-        messages.append({"role": "system", "content": f"{datetime_context}\n\n{system}"})
-    else:
-        messages.append({"role": "system", "content": datetime_context})
-    messages.append({"role": "user", "content": prompt})
-
-    payload = {
-        "model": MODEL,
-        "messages": messages,
-        "stream": False,
-        "options": {
-            "temperature": 0.7,
-            "num_predict": 500,
-        }
-    }
-
-    try:
-        resp = requests.post(OLLAMA_URL, json=payload, timeout=60)
-        resp.raise_for_status()
-        result = resp.json()
-        return result["message"]["content"].strip()
-    except Exception as e:
-        raise RuntimeError(f"Ollama failed: {e}")
 
 
 def synthesize_matter(matter_ids: list[str]) -> dict:
@@ -67,7 +36,7 @@ def synthesize_matter(matter_ids: list[str]) -> dict:
     if selected.empty:
         raise ValueError(f"No matter found for IDs: {matter_ids}")
 
-    # Build prompt
+    # Build matter text for prompt
     matter_text = "\n\n".join([
         f"[{row['id']}] {row['timestamp_actual']} | Layers: {row['layers']} | "
         f"Toxicity: {row['toxicity']} | Nutrient: {row['nutrient_density']}\n"
@@ -76,23 +45,15 @@ def synthesize_matter(matter_ids: list[str]) -> dict:
         for _, row in selected.iterrows()
     ])
 
-    system_prompt = BACTERIA_SYSTEM_PROMPT
+    # Build prompt and call LLM
+    user_prompt = synthesis_prompt(matter_text)
 
-    user_prompt = f"""Synthesize these memory entries into a single output:
-
-{matter_text}
-
-Extract the core pattern or insight. What medicine, material, fuel, or toxin emerges from this matter?"""
-
-    # Call Ollama
-    print(f"🦠 Bacteria metabolizing {len(matter_ids)} matter entries...")
-    response = call_ollama(user_prompt, system_prompt)
+    print(f"[bacteria] Metabolizing {len(matter_ids)} matter entries...")
+    response = ollama.chat(user_prompt, system=BACTERIA, max_tokens=500)
 
     # Parse JSON response
     try:
         # Try to extract JSON from response (in case LLM adds extra text)
-        import re
-
         # First try markdown code blocks
         if "```json" in response:
             response = response.split("```json")[1].split("```")[0].strip()
@@ -100,7 +61,6 @@ Extract the core pattern or insight. What medicine, material, fuel, or toxin eme
             response = response.split("```")[1].split("```")[0].strip()
 
         # Find JSON object by regex - more robust pattern
-        # This will match a JSON object even if there's text before/after
         json_match = re.search(r'\{[^{}]*"type"[^{}]*"concentration"[^{}]*\}', response, re.DOTALL)
         if json_match:
             response = json_match.group(0)
@@ -124,19 +84,17 @@ Extract the core pattern or insight. What medicine, material, fuel, or toxin eme
         return synthesis
 
     except (json.JSONDecodeError, ValueError) as e:
-        print(f"❌ Failed to parse synthesis response: {e}")
+        print(f"[error] Failed to parse synthesis response: {e}")
         print(f"Raw response:\n{response}")
         raise
 
 
 def save_synthesis(synthesis: dict) -> str:
     """Save synthesis to CSV and return the new ID."""
-    # Load existing syntheses
     csv_path = DATA_DIR / "synthesis_outputs.csv"
 
     if csv_path.exists():
         df = pd.read_csv(csv_path)
-        # Get next ID
         last_id = df["id"].max()
         if pd.isna(last_id):
             next_num = 1
@@ -148,7 +106,6 @@ def save_synthesis(synthesis: dict) -> str:
 
     synthesis_id = f"so_{next_num:03d}"
 
-    # Create new row
     new_row = {
         "id": synthesis_id,
         "type": synthesis["type"],
@@ -160,7 +117,6 @@ def save_synthesis(synthesis: dict) -> str:
         "harvest_date": synthesis["harvest_date"],
     }
 
-    # Append and save
     df = pd.concat([df, pd.DataFrame([new_row])], ignore_index=True)
     df.to_csv(csv_path, index=False)
 
@@ -179,22 +135,20 @@ def main():
     matter_ids = sys.argv[1:]
 
     try:
-        # Synthesize
         synthesis = synthesize_matter(matter_ids)
 
-        print("\n🦠 SYNTHESIS COMPLETE:")
+        print("\n[bacteria] SYNTHESIS COMPLETE:")
         print(f"   Type: {synthesis['type']}")
         print(f"   Concentration: {synthesis['concentration']}/5")
         print(f"   Label: {synthesis['label']}")
         print(f"   Description: {synthesis['description']}")
         print(f"   Application: {synthesis['application']}")
 
-        # Save
         synthesis_id = save_synthesis(synthesis)
-        print(f"\n✅ Harvested as {synthesis_id}")
+        print(f"\n[ok] Harvested as {synthesis_id}")
 
     except Exception as e:
-        print(f"\n❌ Synthesis failed: {e}")
+        print(f"\n[error] Synthesis failed: {e}")
         sys.exit(1)
 
 

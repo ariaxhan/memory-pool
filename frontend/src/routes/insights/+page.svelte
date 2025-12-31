@@ -15,11 +15,29 @@
     avg_nutrient: number;
   }
 
+  interface Person {
+    name: string;
+    count: number;
+  }
+
   let insights: Insight[] = $state([]);
   let loading = $state(true);
   let generating = $state(false);
   let searchQuery = $state('');
   let selectedType = $state<string | null>(null);
+
+  // Advanced analysis state
+  let people: Person[] = $state([]);
+  let selectedPerson = $state('');
+  let relationshipAnalysis = $state<any>(null);
+  let relationshipLoading = $state(false);
+
+  let selectedMonth = $state(new Date().getMonth() + 1);
+  let cyclicalAnalysis = $state<any>(null);
+  let cyclicalLoading = $state(false);
+
+  let layerAnalysis = $state<any>(null);
+  let layerLoading = $state(false);
 
   // Computed values
   let latestInsight = $derived(insights[0]);
@@ -66,8 +84,59 @@
   );
 
   onMount(async () => {
-    await loadInsights();
+    await Promise.all([loadInsights(), loadPeople()]);
   });
+
+  async function loadPeople() {
+    try {
+      const response = await api.listPeople();
+      people = response.people || [];
+    } catch (error) {
+      console.error('Failed to load people:', error);
+    }
+  }
+
+  async function analyzeRelationship() {
+    if (!selectedPerson.trim()) return;
+    relationshipLoading = true;
+    relationshipAnalysis = null;
+    try {
+      relationshipAnalysis = await api.analyzeRelationship(selectedPerson);
+    } catch (error) {
+      console.error('Failed to analyze relationship:', error);
+    } finally {
+      relationshipLoading = false;
+    }
+  }
+
+  async function analyzeCycles() {
+    cyclicalLoading = true;
+    cyclicalAnalysis = null;
+    try {
+      cyclicalAnalysis = await api.analyzeCycles(selectedMonth);
+    } catch (error) {
+      console.error('Failed to analyze cycles:', error);
+    } finally {
+      cyclicalLoading = false;
+    }
+  }
+
+  async function analyzeLayerBalance() {
+    layerLoading = true;
+    layerAnalysis = null;
+    try {
+      layerAnalysis = await api.analyzeLayerBalance();
+    } catch (error) {
+      console.error('Failed to analyze layers:', error);
+    } finally {
+      layerLoading = false;
+    }
+  }
+
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
 
   async function loadInsights() {
     loading = true;
@@ -266,6 +335,108 @@
         </article>
       </section>
     {/if}
+
+    <!-- Advanced Analysis Section -->
+    <section class="advanced-section">
+      <h2 class="section-title">Advanced Analysis</h2>
+      <div class="advanced-grid">
+        <!-- Relationship Dynamics -->
+        <div class="analysis-card">
+          <h3 class="analysis-title">Relationship Dynamics</h3>
+          <p class="analysis-desc">Analyze patterns with a specific person</p>
+          <div class="analysis-controls">
+            <div class="input-group">
+              <input
+                type="text"
+                class="analysis-input"
+                placeholder="Enter name..."
+                bind:value={selectedPerson}
+                list="people-list"
+              />
+              <datalist id="people-list">
+                {#each people as person}
+                  <option value={person.name}>{person.name} ({person.count} mentions)</option>
+                {/each}
+              </datalist>
+            </div>
+            <button
+              class="analysis-btn"
+              onclick={analyzeRelationship}
+              disabled={relationshipLoading || !selectedPerson.trim()}
+            >
+              {relationshipLoading ? 'Analyzing...' : 'Analyze'}
+            </button>
+          </div>
+          {#if relationshipAnalysis}
+            <div class="analysis-result">
+              <div class="result-meta mono">
+                {relationshipAnalysis.memory_count} memories | T:{relationshipAnalysis.avg_toxicity} N:{relationshipAnalysis.avg_nutrient}
+              </div>
+              <div class="result-content">{relationshipAnalysis.analysis}</div>
+            </div>
+          {/if}
+        </div>
+
+        <!-- Cyclical Patterns -->
+        <div class="analysis-card">
+          <h3 class="analysis-title">Cyclical Patterns</h3>
+          <p class="analysis-desc">Find recurring themes by month</p>
+          <div class="analysis-controls">
+            <select class="analysis-select" bind:value={selectedMonth}>
+              {#each monthNames as month, i}
+                <option value={i + 1}>{month}</option>
+              {/each}
+            </select>
+            <button
+              class="analysis-btn"
+              onclick={analyzeCycles}
+              disabled={cyclicalLoading}
+            >
+              {cyclicalLoading ? 'Analyzing...' : 'Analyze'}
+            </button>
+          </div>
+          {#if cyclicalAnalysis}
+            <div class="analysis-result">
+              <div class="result-meta mono">
+                {cyclicalAnalysis.memory_count} memories across {cyclicalAnalysis.years_covered?.length || 0} years
+              </div>
+              <div class="result-content">{cyclicalAnalysis.analysis}</div>
+            </div>
+          {/if}
+        </div>
+
+        <!-- Layer Balance -->
+        <div class="analysis-card">
+          <h3 class="analysis-title">Layer Balance</h3>
+          <p class="analysis-desc">Understand your life domain focus</p>
+          <div class="analysis-controls">
+            <button
+              class="analysis-btn full-width"
+              onclick={analyzeLayerBalance}
+              disabled={layerLoading}
+            >
+              {layerLoading ? 'Analyzing...' : 'Analyze Layer Balance'}
+            </button>
+          </div>
+          {#if layerAnalysis}
+            <div class="analysis-result">
+              <div class="layer-bars">
+                {#each Object.entries(layerAnalysis.percentages || {}) as [layer, pct]}
+                  <div class="layer-bar-row">
+                    <span class="layer-name mono">{layer}</span>
+                    <div class="layer-bar-bg">
+                      <div class="layer-bar-fill" style="width: {pct}%"></div>
+                    </div>
+                    <span class="layer-pct mono">{pct}%</span>
+                  </div>
+                {/each}
+              </div>
+              <div class="result-content">{layerAnalysis.analysis}</div>
+            </div>
+          {/if}
+        </div>
+      </div>
+    </section>
 
     <!-- Categorized Insights -->
     <section class="categories-section">
@@ -739,6 +910,165 @@
     background: var(--void-2);
     border: 1px solid var(--border-subtle);
     border-radius: 4px;
+  }
+
+  /* Advanced Analysis Section */
+  .advanced-section {
+    margin-bottom: var(--space-10);
+  }
+
+  .advanced-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .analysis-card {
+    background: var(--void-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    padding: var(--space-6);
+    transition: all var(--duration-normal) var(--ease-water);
+  }
+
+  .analysis-card:hover {
+    border-color: var(--border-visible);
+  }
+
+  .analysis-title {
+    font-size: var(--text-base);
+    font-weight: 500;
+    color: var(--text-primary);
+    margin: 0 0 var(--space-2) 0;
+  }
+
+  .analysis-desc {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    margin: 0 0 var(--space-4) 0;
+  }
+
+  .analysis-controls {
+    display: flex;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .input-group {
+    flex: 1;
+  }
+
+  .analysis-input,
+  .analysis-select {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: var(--text-sm);
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .analysis-input:focus,
+  .analysis-select:focus {
+    outline: none;
+    border-color: var(--glow-cyan);
+  }
+
+  .analysis-input::placeholder {
+    color: var(--text-ghost);
+  }
+
+  .analysis-select {
+    cursor: pointer;
+  }
+
+  .analysis-btn {
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-2);
+    border: 1px solid var(--glow-cyan);
+    border-radius: var(--radius-md);
+    color: var(--glow-cyan);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+    white-space: nowrap;
+  }
+
+  .analysis-btn:hover:not(:disabled) {
+    background: rgba(92, 207, 230, 0.1);
+  }
+
+  .analysis-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .analysis-btn.full-width {
+    width: 100%;
+  }
+
+  .analysis-result {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .result-meta {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    margin-bottom: var(--space-3);
+  }
+
+  .result-content {
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+  }
+
+  .layer-bars {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+
+  .layer-bar-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .layer-name {
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+    width: 90px;
+    text-transform: capitalize;
+  }
+
+  .layer-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: var(--surface-1);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .layer-bar-fill {
+    height: 100%;
+    background: var(--glow-cyan);
+    border-radius: 4px;
+    transition: width var(--duration-normal) var(--ease-water);
+  }
+
+  .layer-pct {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    width: 40px;
+    text-align: right;
   }
 
   /* Responsive */

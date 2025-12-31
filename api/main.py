@@ -10,7 +10,7 @@ from pathlib import Path
 # Add parent directory to path to import existing modules
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from api.routes import matter, synthesis, pool, export, bacteria, predict
+from api.routes import matter, synthesis, pool, export, bacteria, predict, insights, chat
 
 app = FastAPI(
     title="Synthesis Pool API",
@@ -34,6 +34,8 @@ app.include_router(pool.router, prefix="/api/pool", tags=["pool"])
 app.include_router(export.router, prefix="/api/export", tags=["export"])
 app.include_router(bacteria.router, prefix="/api", tags=["bacteria"])
 app.include_router(predict.router, prefix="/api/predict", tags=["predict"])
+app.include_router(insights.router, prefix="/api/insights", tags=["insights"])
+app.include_router(chat.router, prefix="/api/chat", tags=["chat"])
 
 
 @app.get("/api/health")

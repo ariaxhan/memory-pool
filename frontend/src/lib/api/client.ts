@@ -179,5 +179,54 @@ export const api = {
 
   async getModelStatus(): Promise<any> {
     return request('/predict/models/status');
+  },
+
+  // Advanced Insights
+  async analyzeRelationship(person: string): Promise<any> {
+    return request(`/insights/relationships/${encodeURIComponent(person)}`);
+  },
+
+  async listPeople(): Promise<any> {
+    return request('/insights/relationships');
+  },
+
+  async analyzeCycles(month?: number): Promise<any> {
+    const query = month ? `?month=${month}` : '';
+    return request(`/insights/cycles${query}`);
+  },
+
+  async analyzeLayerBalance(): Promise<any> {
+    return request('/insights/layer-analysis');
+  },
+
+  async getHealingPathway(synthesisId: string): Promise<any> {
+    return request(`/insights/synthesis/${synthesisId}/healing`);
+  },
+
+  // Chat
+  async chat(messages: { role: string; content: string }[], contextFilter?: Record<string, unknown>): Promise<any> {
+    return request('/chat/', {
+      method: 'POST',
+      body: JSON.stringify({
+        messages,
+        context_filter: contextFilter,
+        memory_limit: 20
+      })
+    });
+  },
+
+  async getGuidedPrompts(): Promise<any> {
+    return request('/chat/guided-prompts');
+  },
+
+  async runGuidedPrompt(promptKey: string, params: Record<string, string>): Promise<any> {
+    return request(`/chat/guided/${promptKey}`, {
+      method: 'POST',
+      body: JSON.stringify({ params })
+    });
+  },
+
+  async getChatStatus(): Promise<any> {
+    return request('/chat/status');
   }
 };
