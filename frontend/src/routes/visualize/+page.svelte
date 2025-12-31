@@ -5,6 +5,10 @@
   import Scatter from '$lib/components/viz/Scatter.svelte';
   import TagNetwork from '$lib/components/viz/TagNetwork.svelte';
   import SynthesisGraph from '$lib/components/viz/SynthesisGraph.svelte';
+  import WordFrequency from '$lib/components/viz/WordFrequency.svelte';
+  import MemoryInsights from '$lib/components/viz/MemoryInsights.svelte';
+  import AttentionQueue from '$lib/components/viz/AttentionQueue.svelte';
+  import PatternBreakdown from '$lib/components/viz/PatternBreakdown.svelte';
   import { matter, fetchMatter } from '$lib/stores/matter';
   import { synthesis, fetchSynthesis } from '$lib/stores/synthesis';
 
@@ -128,6 +132,82 @@
         </div>
         <div class="viz-content">
           <SynthesisGraph matter={$matter} synthesis={$synthesis} />
+        </div>
+      </section>
+
+      <section
+        class="viz-card surface"
+        class:expanded={expandedChart === 'words'}
+        class:hidden={expandedChart !== null && expandedChart !== 'words'}
+      >
+        <div class="viz-header">
+          <h3>Word Frequency</h3>
+          <button
+            class="expand-button"
+            onclick={() => expandedChart = expandedChart === 'words' ? null : 'words'}
+          >
+            {expandedChart === 'words' ? '✕' : '⤢'}
+          </button>
+        </div>
+        <div class="viz-content">
+          <WordFrequency data={$matter} />
+        </div>
+      </section>
+
+      <section
+        class="viz-card surface"
+        class:expanded={expandedChart === 'patterns'}
+        class:hidden={expandedChart !== null && expandedChart !== 'patterns'}
+      >
+        <div class="viz-header">
+          <h3>Pattern Breakdown</h3>
+          <button
+            class="expand-button"
+            onclick={() => expandedChart = expandedChart === 'patterns' ? null : 'patterns'}
+          >
+            {expandedChart === 'patterns' ? '✕' : '⤢'}
+          </button>
+        </div>
+        <div class="viz-content">
+          <PatternBreakdown data={$matter} />
+        </div>
+      </section>
+
+      <section
+        class="viz-card surface"
+        class:expanded={expandedChart === 'insights'}
+        class:hidden={expandedChart !== null && expandedChart !== 'insights'}
+      >
+        <div class="viz-header">
+          <h3>High-Value Insights</h3>
+          <button
+            class="expand-button"
+            onclick={() => expandedChart = expandedChart === 'insights' ? null : 'insights'}
+          >
+            {expandedChart === 'insights' ? '✕' : '⤢'}
+          </button>
+        </div>
+        <div class="viz-content">
+          <MemoryInsights data={$matter} />
+        </div>
+      </section>
+
+      <section
+        class="viz-card surface"
+        class:expanded={expandedChart === 'attention'}
+        class:hidden={expandedChart !== null && expandedChart !== 'attention'}
+      >
+        <div class="viz-header">
+          <h3>Attention Queue</h3>
+          <button
+            class="expand-button"
+            onclick={() => expandedChart = expandedChart === 'attention' ? null : 'attention'}
+          >
+            {expandedChart === 'attention' ? '✕' : '⤢'}
+          </button>
+        </div>
+        <div class="viz-content">
+          <AttentionQueue data={$matter} />
         </div>
       </section>
     </div>
