@@ -23,7 +23,7 @@
       .filter(word => word.length > 3 && !STOP_WORDS.has(word));
   }
 
-  const wordData = $derived(() => {
+  const wordData = $derived.by(() => {
     const wordStats: Record<string, {
       count: number;
       toxicitySum: number;

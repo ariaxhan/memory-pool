@@ -1,20 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Timeline from '$lib/components/viz/Timeline.svelte';
   import Heatmap from '$lib/components/viz/Heatmap.svelte';
-  import Scatter from '$lib/components/viz/Scatter.svelte';
-  import TagNetwork from '$lib/components/viz/TagNetwork.svelte';
-  import SynthesisGraph from '$lib/components/viz/SynthesisGraph.svelte';
-  import WordFrequency from '$lib/components/viz/WordFrequency.svelte';
   import MemoryInsights from '$lib/components/viz/MemoryInsights.svelte';
   import AttentionQueue from '$lib/components/viz/AttentionQueue.svelte';
   import PatternBreakdown from '$lib/components/viz/PatternBreakdown.svelte';
-  import EmotionalWordCloud from '$lib/components/viz/EmotionalWordCloud.svelte';
-  import PatternNetwork from '$lib/components/viz/PatternNetwork.svelte';
   import EmotionalTrajectory from '$lib/components/viz/EmotionalTrajectory.svelte';
   import RelationshipConstellation from '$lib/components/viz/RelationshipConstellation.svelte';
   import SynthesisAnalytics from '$lib/components/viz/SynthesisAnalytics.svelte';
   import TemporalHeatmap from '$lib/components/viz/TemporalHeatmap.svelte';
+  import WordAnalysis from '$lib/components/viz/WordAnalysis.svelte';
+  import PatternTimeline from '$lib/components/viz/PatternTimeline.svelte';
+  import EmotionalQuadrants from '$lib/components/viz/EmotionalQuadrants.svelte';
+  import MemoryConnections from '$lib/components/viz/MemoryConnections.svelte';
+  import DecayProgression from '$lib/components/viz/DecayProgression.svelte';
   import { matter, fetchMatter } from '$lib/stores/matter';
   import { synthesis, fetchSynthesis } from '$lib/stores/synthesis';
 
@@ -111,65 +109,33 @@
         <div class="viz-grid">
           <div
             class="viz-card surface"
-            class:expanded={expandedChart === 'wordcloud'}
-            class:hidden={expandedChart !== null && expandedChart !== 'wordcloud'}
-          >
-            <div class="viz-header">
-              <h3>Emotional Word Cloud</h3>
-              <button class="expand-button" onclick={() => expandedChart = expandedChart === 'wordcloud' ? null : 'wordcloud'}>
-                {expandedChart === 'wordcloud' ? '✕' : '⤢'}
-              </button>
-            </div>
-            <div class="viz-content">
-              <EmotionalWordCloud data={$matter} />
-            </div>
-          </div>
-
-          <div
-            class="viz-card surface"
             class:expanded={expandedChart === 'words'}
             class:hidden={expandedChart !== null && expandedChart !== 'words'}
           >
             <div class="viz-header">
-              <h3>Word Frequency</h3>
+              <h3>Word Analysis</h3>
               <button class="expand-button" onclick={() => expandedChart = expandedChart === 'words' ? null : 'words'}>
                 {expandedChart === 'words' ? '✕' : '⤢'}
               </button>
             </div>
             <div class="viz-content">
-              <WordFrequency data={$matter} />
+              <WordAnalysis data={$matter} />
             </div>
           </div>
 
           <div
-            class="viz-card surface"
-            class:expanded={expandedChart === 'patternnet'}
-            class:hidden={expandedChart !== null && expandedChart !== 'patternnet'}
+            class="viz-card surface wide"
+            class:expanded={expandedChart === 'patterntimeline'}
+            class:hidden={expandedChart !== null && expandedChart !== 'patterntimeline'}
           >
             <div class="viz-header">
-              <h3>Pattern Network</h3>
-              <button class="expand-button" onclick={() => expandedChart = expandedChart === 'patternnet' ? null : 'patternnet'}>
-                {expandedChart === 'patternnet' ? '✕' : '⤢'}
+              <h3>Pattern Evolution Over Time</h3>
+              <button class="expand-button" onclick={() => expandedChart = expandedChart === 'patterntimeline' ? null : 'patterntimeline'}>
+                {expandedChart === 'patterntimeline' ? '✕' : '⤢'}
               </button>
             </div>
             <div class="viz-content">
-              <PatternNetwork data={$matter} />
-            </div>
-          </div>
-
-          <div
-            class="viz-card surface"
-            class:expanded={expandedChart === 'tags'}
-            class:hidden={expandedChart !== null && expandedChart !== 'tags'}
-          >
-            <div class="viz-header">
-              <h3>Tag Network</h3>
-              <button class="expand-button" onclick={() => expandedChart = expandedChart === 'tags' ? null : 'tags'}>
-                {expandedChart === 'tags' ? '✕' : '⤢'}
-              </button>
-            </div>
-            <div class="viz-content">
-              <TagNetwork data={$matter} />
+              <PatternTimeline data={$matter} />
             </div>
           </div>
         </div>
@@ -181,17 +147,17 @@
         <div class="viz-grid">
           <div
             class="viz-card surface"
-            class:expanded={expandedChart === 'scatter'}
-            class:hidden={expandedChart !== null && expandedChart !== 'scatter'}
+            class:expanded={expandedChart === 'quadrants'}
+            class:hidden={expandedChart !== null && expandedChart !== 'quadrants'}
           >
             <div class="viz-header">
-              <h3>Toxicity vs Nutrient</h3>
-              <button class="expand-button" onclick={() => expandedChart = expandedChart === 'scatter' ? null : 'scatter'}>
-                {expandedChart === 'scatter' ? '✕' : '⤢'}
+              <h3>Emotional Quadrants</h3>
+              <button class="expand-button" onclick={() => expandedChart = expandedChart === 'quadrants' ? null : 'quadrants'}>
+                {expandedChart === 'quadrants' ? '✕' : '⤢'}
               </button>
             </div>
             <div class="viz-content">
-              <Scatter data={$matter} />
+              <EmotionalQuadrants data={$matter} />
             </div>
           </div>
 
@@ -210,12 +176,28 @@
               <RelationshipConstellation data={$matter} />
             </div>
           </div>
+
+          <div
+            class="viz-card surface wide"
+            class:expanded={expandedChart === 'decay'}
+            class:hidden={expandedChart !== null && expandedChart !== 'decay'}
+          >
+            <div class="viz-header">
+              <h3>Decay Progression</h3>
+              <button class="expand-button" onclick={() => expandedChart = expandedChart === 'decay' ? null : 'decay'}>
+                {expandedChart === 'decay' ? '✕' : '⤢'}
+              </button>
+            </div>
+            <div class="viz-content">
+              <DecayProgression data={$matter} />
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- SYNTHESIS -->
+      <!-- SYNTHESIS & CONNECTIONS -->
       <section class="viz-section">
-        <h2 class="section-title">Synthesis</h2>
+        <h2 class="section-title">Synthesis & Connections</h2>
         <div class="viz-grid">
           <div
             class="viz-card surface"
@@ -235,17 +217,17 @@
 
           <div
             class="viz-card surface"
-            class:expanded={expandedChart === 'synthesis'}
-            class:hidden={expandedChart !== null && expandedChart !== 'synthesis'}
+            class:expanded={expandedChart === 'connections'}
+            class:hidden={expandedChart !== null && expandedChart !== 'connections'}
           >
             <div class="viz-header">
-              <h3>Synthesis Flow</h3>
-              <button class="expand-button" onclick={() => expandedChart = expandedChart === 'synthesis' ? null : 'synthesis'}>
-                {expandedChart === 'synthesis' ? '✕' : '⤢'}
+              <h3>Memory Connections</h3>
+              <button class="expand-button" onclick={() => expandedChart = expandedChart === 'connections' ? null : 'connections'}>
+                {expandedChart === 'connections' ? '✕' : '⤢'}
               </button>
             </div>
             <div class="viz-content">
-              <SynthesisGraph matter={$matter} synthesis={$synthesis} />
+              <MemoryConnections data={$matter} />
             </div>
           </div>
         </div>
