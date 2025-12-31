@@ -1,6 +1,11 @@
 # Bacteria - LLM-Powered Synthesis
 
-The bacteria metabolizes memory matter into synthesis outputs using local Ollama.
+The bacteria autonomously discover and metabolize memory matter into synthesis outputs using local Ollama.
+
+## Two Modes
+
+1. **CLI Mode** - Manual synthesis of specific memories
+2. **Lab Mode** - Autonomous discovery & continuous synthesis (Web UI)
 
 ## Setup (5 minutes)
 
@@ -42,7 +47,7 @@ pip install requests
 
 ## Usage
 
-### Synthesize Memory Matter
+### Option 1: CLI Mode (Manual)
 
 ```bash
 # Bacteria metabolizes multiple memories into one synthesis
@@ -62,6 +67,40 @@ python synthesize_with_llm.py mm_001 mm_002 mm_003
 ```
 
 The synthesis is automatically saved to `/data/synthesis_outputs.csv`.
+
+### Option 2: Lab Mode (Autonomous Web UI)
+
+1. **Start the servers**:
+   ```bash
+   # Terminal 1: Backend
+   cd api && python -m uvicorn main:app --reload --port 8000
+
+   # Terminal 2: Frontend
+   cd frontend && npm run dev
+   ```
+
+2. **Open the Bacteria Lab**:
+   - Go to http://localhost:5173/bacteria
+   - The bacteria will automatically scan for synthesis opportunities
+
+3. **Activate the bacteria**:
+   - Click "🦠 Activate Bacteria"
+   - Watch them autonomously discover and metabolize clusters
+   - See synthesis results appear in real-time
+
+4. **How it works**:
+   - **Discovery**: Bacteria scan unprocessed memory matter
+   - **Clustering**: Find natural groups by tags, time, layers, toxicity, nutrients
+   - **Ranking**: Prioritize clusters by synthesis potential
+   - **Synthesis**: Process 2-4 memories at a time (small, precise calls)
+   - **Continuous**: Keep working until all opportunities processed
+
+**Discovery Mechanisms**:
+- 🏷️ **Tag clusters** - Memories sharing 2+ tags
+- 📅 **Temporal pools** - Memories from same week/month
+- 🔵 **Layer colonies** - Memories in same life layer (work, self, etc.)
+- ⚠️ **Toxin processing** - High-toxicity matter → medicine
+- ⚡ **Nutrient seeking** - High-nutrient matter → materials/fuel
 
 ## Configuration
 

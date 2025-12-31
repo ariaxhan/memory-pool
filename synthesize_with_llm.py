@@ -10,6 +10,7 @@ import requests
 from datetime import datetime
 from pathlib import Path
 import pandas as pd
+from constants import BACTERIA_SYSTEM_PROMPT
 
 
 # Configuration
@@ -70,22 +71,7 @@ def synthesize_matter(matter_ids: list[str]) -> dict:
         for _, row in selected.iterrows()
     ])
 
-    system_prompt = """You are the bacteria managing a synthesis pool - you metabolize memory matter into distilled outputs.
-
-Given memory entries, synthesize them into ONE of these types:
-- medicine: Healing insights, resolutions
-- material: Building blocks for future work
-- fuel: Motivational energy, drive
-- toxin: Patterns to avoid, warnings
-
-Respond with ONLY valid JSON in this exact format:
-{
-  "type": "medicine|material|fuel|toxin",
-  "concentration": 1-5,
-  "label": "Short name (max 50 chars)",
-  "description": "What this synthesis is",
-  "application": "What it's for / how to use it"
-}"""
+    system_prompt = BACTERIA_SYSTEM_PROMPT
 
     user_prompt = f"""Synthesize these memory entries into a single output:
 
@@ -100,10 +86,18 @@ Extract the core pattern or insight. What medicine, material, fuel, or toxin eme
     # Parse JSON response
     try:
         # Try to extract JSON from response (in case LLM adds extra text)
+        import re
+
+        # First try markdown code blocks
         if "```json" in response:
             response = response.split("```json")[1].split("```")[0].strip()
         elif "```" in response:
             response = response.split("```")[1].split("```")[0].strip()
+
+        # Find JSON object by regex (handles text before/after)
+        json_match = re.search(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', response, re.DOTALL)
+        if json_match:
+            response = json_match.group(0)
 
         synthesis = json.loads(response)
 
