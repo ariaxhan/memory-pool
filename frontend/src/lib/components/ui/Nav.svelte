@@ -3,11 +3,13 @@
 
   const navItems = [
     { path: '/', label: 'Observe', icon: '◉', description: 'Pool state' },
+    { path: '/pool-states', label: 'History', icon: '◫', description: 'Pool evolution' },
     { path: '/matter', label: 'Matter', icon: '◈', description: 'Memory matter' },
     { path: '/synthesize', label: 'Synthesize', icon: '◇', description: 'Outputs' },
     { path: '/bacteria', label: 'Bacteria', icon: '◎', description: 'Auto-synthesis' },
     { path: '/insights', label: 'Insights', icon: '◆', description: 'Analysis history' },
     { path: '/visualize', label: 'Visualize', icon: '◐', description: 'Charts' },
+    { path: '/predict', label: 'Predict', icon: '◬', description: 'ML predictions' },
     { path: '/import', label: 'Import', icon: '↓', description: 'Feed data' },
   ];
 

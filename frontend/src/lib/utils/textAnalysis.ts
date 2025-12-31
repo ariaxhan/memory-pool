@@ -304,3 +304,13 @@ export function extractKeyPhrases(
     .sort((a, b) => b[1] - a[1])
     .map(([phrase, count]) => ({ phrase, count }));
 }
+
+/**
+ * Extract keywords from text (alias for getTopWords)
+ * @param text - Input text
+ * @param limit - Number of keywords to return
+ * @returns Array of keyword strings
+ */
+export function extractKeywords(text: string, limit: number = 10): string[] {
+  return getTopWords([text], limit, true).map(item => item.word);
+}

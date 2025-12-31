@@ -130,3 +130,13 @@ export const symbols = {
   cluster_center: 'diamond',
   selected: 'circle-open'
 };
+
+/**
+ * Complete Plotly theme object (for backward compatibility)
+ * Combines baseLayout with common defaults
+ */
+export const plotlyTheme = {
+  ...baseLayout,
+  autosize: true,
+  responsive: true
+};

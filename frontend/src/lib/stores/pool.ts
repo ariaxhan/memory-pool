@@ -100,6 +100,22 @@ export async function fetchPoolHistory(limit?: number): Promise<PoolState[]> {
   }
 }
 
+export async function createPoolSnapshot(): Promise<void> {
+  poolLoading.set(true);
+  poolError.set(null);
+
+  try {
+    // Trigger observation which creates a new snapshot
+    const data = await api.getPoolState();
+    poolState.set(data);
+  } catch (error) {
+    poolError.set(error instanceof Error ? error.message : 'Failed to create pool snapshot');
+    throw error;
+  } finally {
+    poolLoading.set(false);
+  }
+}
+
 export async function fetchPoolInsights(): Promise<void> {
   insightsLoading.set(true);
 

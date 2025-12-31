@@ -1,14 +1,25 @@
 <script lang="ts">
   import type { SynthesisOutput } from '$lib/stores/synthesis';
   import { formatDate, getSynthesisIcon, getSynthesisColor } from '$lib/utils/format';
+  import { extractKeywords } from '$lib/utils/textAnalysis';
 
-  let { output }: { output: SynthesisOutput } = $props();
+  let { output, onRelatedClick }: { 
+    output: SynthesisOutput;
+    onRelatedClick?: (synthesis: SynthesisOutput) => void;
+  } = $props();
 
   let isExpanded = $state(false);
 
   const icon = $derived(getSynthesisIcon(output.type));
   const color = $derived(getSynthesisColor(output.type));
-  const sources = $derived(output.derived_from.split(',').map(s => s.trim()));
+  const sources = $derived(output.derived_from.split(/[,|]/).map(s => s.trim()));
+  const sourceCount = $derived(sources.length);
+  
+  // Extract theme tags from label and description
+  const themeTags = $derived(() => {
+    const text = `${output.label} ${output.description}`.toLowerCase();
+    return extractKeywords(text, 3);
+  });
 </script>
 
 <article
@@ -21,7 +32,12 @@
     <span class="type-icon" title={output.type}>{icon}</span>
     <div class="header-content">
       <h3 class="output-label">{output.label}</h3>
-      <span class="output-type">{output.type}</span>
+      <div class="header-meta">
+        <span class="output-type">{output.type}</span>
+        <span class="source-count" title="{sourceCount} source{sourceCount !== 1 ? 's' : ''}">
+          ◆ {sourceCount}
+        </span>
+      </div>
     </div>
     <div class="concentration">
       {#each Array(5) as _, i}
@@ -31,6 +47,15 @@
   </div>
 
   <p class="output-description">{output.description}</p>
+
+  <!-- Theme tags -->
+  {#if themeTags().length > 0}
+    <div class="theme-tags">
+      {#each themeTags() as tag}
+        <span class="theme-tag">{tag}</span>
+      {/each}
+    </div>
+  {/if}
 
   {#if isExpanded}
     <div class="expanded-content animate-fade-in">
@@ -52,6 +77,15 @@
         <h4>Harvest Date</h4>
         <span class="mono">{formatDate(output.harvest_date)}</span>
       </div>
+
+      {#if onRelatedClick}
+        <div class="detail-actions">
+          <button class="action-button" onclick={() => onRelatedClick?.(output)}>
+            <span>◈</span>
+            Show Related
+          </button>
+        </div>
+      {/if}
     </div>
   {/if}
 
@@ -105,10 +139,22 @@
     margin-bottom: var(--space-1);
   }
 
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
   .output-type {
     font-size: var(--text-xs);
     color: var(--type-color);
     text-transform: capitalize;
+  }
+
+  .source-count {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
   }
 
   .concentration {
@@ -134,6 +180,30 @@
     color: var(--text-secondary);
     line-height: var(--leading-relaxed);
     margin-bottom: var(--space-3);
+  }
+
+  .theme-tags {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-3);
+  }
+
+  .theme-tag {
+    font-size: var(--text-xs);
+    padding: var(--space-1) var(--space-2);
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    text-transform: lowercase;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .theme-tag:hover {
+    background: var(--surface-3);
+    color: var(--type-color);
+    border-color: var(--type-color);
   }
 
   .expanded-content {
@@ -194,5 +264,31 @@
 
   .harvest-date {
     font-size: var(--text-xs);
+  }
+
+  .detail-actions {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .action-button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .action-button:hover {
+    background: var(--surface-4);
+    border-color: var(--type-color);
+    color: var(--type-color);
   }
 </style>

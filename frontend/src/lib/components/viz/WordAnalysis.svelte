@@ -3,6 +3,9 @@
 
   let { data }: { data: MemoryMatter[] } = $props();
 
+  let displayLimit = $state(15);
+  let expandedWord: string | null = $state(null);
+
   const STOP_WORDS = new Set([
     'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'i', 'it', 'for', 'not', 'on', 'with',
     'he', 'as', 'you', 'do', 'at', 'this', 'but', 'his', 'by', 'from', 'they', 'we', 'say', 'her',
@@ -23,7 +26,7 @@
       .filter(word => word.length > 3 && !STOP_WORDS.has(word));
   }
 
-  const wordData = $derived.by(() => {
+  const fullWordData = $derived.by(() => {
     const wordStats: Record<string, {
       count: number;
       toxicitySum: number;
@@ -55,12 +58,47 @@
         valence: (stats.nutrientSum - stats.toxicitySum) / stats.count,
         contexts: stats.contexts
       }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 40);
+      .sort((a, b) => b.count - a.count);
   });
+
+  const wordData = $derived(fullWordData.slice(0, displayLimit));
+  const hasMore = $derived(fullWordData.length > displayLimit);
 </script>
 
 <div class="word-analysis">
+  <div class="controls">
+    <div class="limit-selector">
+      <button
+        class="limit-btn"
+        class:active={displayLimit === 10}
+        onclick={() => displayLimit = 10}
+      >
+        Top 10
+      </button>
+      <button
+        class="limit-btn"
+        class:active={displayLimit === 15}
+        onclick={() => displayLimit = 15}
+      >
+        Top 15
+      </button>
+      <button
+        class="limit-btn"
+        class:active={displayLimit === 30}
+        onclick={() => displayLimit = 30}
+      >
+        Top 30
+      </button>
+      <button
+        class="limit-btn"
+        class:active={displayLimit === 50}
+        onclick={() => displayLimit = 50}
+      >
+        Top 50
+      </button>
+    </div>
+  </div>
+
   <div class="word-list">
     {#each wordData as item, i}
       <div class="word-item" style="--valence-color: {
@@ -84,6 +122,12 @@
       </div>
     {/each}
   </div>
+
+  {#if hasMore}
+    <div class="show-more">
+      <span class="hint">Showing {displayLimit} of {fullWordData.length} words</span>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -92,12 +136,63 @@
     height: 100%;
     overflow-y: auto;
     padding: var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .limit-selector {
+    display: flex;
+    gap: var(--space-1);
+    background: var(--surface-2);
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+  }
+
+  .limit-btn {
+    padding: var(--space-1) var(--space-3);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .limit-btn:hover {
+    background: var(--surface-1);
+    color: var(--text-primary);
+  }
+
+  .limit-btn.active {
+    background: var(--glow-cyan);
+    border-color: var(--glow-cyan);
+    color: var(--void-0);
   }
 
   .word-list {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+  }
+
+  .show-more {
+    text-align: center;
+    padding: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .hint {
+    font-size: var(--text-xs);
+    color: var(--text-ghost);
   }
 
   .word-item {

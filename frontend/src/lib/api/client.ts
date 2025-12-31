@@ -24,6 +24,18 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 }
 
 export const api = {
+  // Generic methods
+  async get<T>(endpoint: string): Promise<T> {
+    return request(endpoint);
+  },
+
+  async post<T>(endpoint: string, data: Record<string, unknown>): Promise<T> {
+    return request(endpoint, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  },
+
   // Health check
   async health(): Promise<{ status: string; pool: string }> {
     return request('/health');
@@ -141,5 +153,31 @@ export const api = {
 
   async exportSynthesisJSON(): Promise<any[]> {
     return request('/export/synthesis.json');
+  },
+
+  // Predictions
+  async trainModels(target: 'pool_health' | 'synthesis_type' | 'all'): Promise<any> {
+    return request('/predict/train', {
+      method: 'POST',
+      body: JSON.stringify({ target })
+    });
+  },
+
+  async predictHealth(daysBack: number = 7): Promise<any> {
+    return request('/predict/predict/health', {
+      method: 'POST',
+      body: JSON.stringify({ days_back: daysBack })
+    });
+  },
+
+  async predictSynthesis(matterIds: string[]): Promise<any> {
+    return request('/predict/predict/synthesis', {
+      method: 'POST',
+      body: JSON.stringify({ matter_ids: matterIds })
+    });
+  },
+
+  async getModelStatus(): Promise<any> {
+    return request('/predict/models/status');
   }
 };
