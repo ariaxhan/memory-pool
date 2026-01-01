@@ -1,7 +1,7 @@
 """
 Settings routes - manage configuration and people list.
 """
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, BackgroundTasks
 from pydantic import BaseModel
 from typing import Optional, List, Dict
 import sys
@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from data.access import data
+from data.profiles import generate_profile, get_profile, get_all_profiles
 
 router = APIRouter()
 
@@ -98,3 +99,30 @@ async def remove_alias(alias: str):
             "aliases": people_data.get("aliases", {})
         }
     raise HTTPException(status_code=404, detail=f"Alias '{alias}' not found")
+
+
+# ===== PROFILES =====
+
+@router.get("/profiles")
+async def get_profiles():
+    """Get all person profiles."""
+    return {"profiles": get_all_profiles()}
+
+
+@router.get("/profiles/{name}")
+async def get_person_profile(name: str):
+    """Get profile for a specific person."""
+    profile = get_profile(name)
+    if profile:
+        return {"person": name, "profile": profile}
+    return {"person": name, "profile": None}
+
+
+@router.post("/profiles/{name}/generate")
+async def generate_person_profile(name: str, background_tasks: BackgroundTasks):
+    """Generate or regenerate profile for a person."""
+    # Run in background for faster response
+    profile = generate_profile(name, force=True)
+    if profile:
+        return {"person": name, "profile": profile, "status": "generated"}
+    return {"person": name, "profile": None, "status": "no_memories"}

@@ -328,5 +328,149 @@ export const api = {
     return request(`/settings/people/alias/${encodeURIComponent(alias)}`, {
       method: 'DELETE'
     });
+  },
+
+  // Profiles
+  async getProfiles(): Promise<{ profiles: Record<string, any> }> {
+    return request('/settings/profiles');
+  },
+
+  async getPersonProfile(name: string): Promise<{ person: string; profile: any }> {
+    return request(`/settings/profiles/${encodeURIComponent(name)}`);
+  },
+
+  async generateProfile(name: string): Promise<{ person: string; profile: any; status: string }> {
+    return request(`/settings/profiles/${encodeURIComponent(name)}/generate`, {
+      method: 'POST'
+    });
+  },
+
+  // Vision Processing
+  async uploadImages(files: File[]): Promise<{ job_id: string; total_images: number; status: string }> {
+    const formData = new FormData();
+    files.forEach((file) => {
+      formData.append('files', file);
+    });
+
+    const response = await fetch(`${API_BASE}/vision/process`, {
+      method: 'POST',
+      body: formData
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: response.statusText }));
+      throw new Error(error.detail || `Upload failed: ${response.status}`);
+    }
+
+    return response.json();
+  },
+
+  async getVisionJobStatus(jobId: string): Promise<any> {
+    return request(`/vision/status/${jobId}`);
+  },
+
+  async getVisionJobs(): Promise<{ count: number; jobs: any[] }> {
+    return request('/vision/jobs');
+  },
+
+  async runBatchVisionSynthesis(jobId: string): Promise<any> {
+    return request(`/vision/synthesize/${jobId}`, {
+      method: 'POST'
+    });
+  },
+
+  async exportVisionCSV(jobId: string): Promise<Blob> {
+    const response = await fetch(`${API_BASE}/vision/export/${jobId}`);
+    if (!response.ok) {
+      throw new Error('Export failed');
+    }
+    return response.blob();
+  },
+
+  async getVisionCapabilities(): Promise<any> {
+    return request('/vision/capabilities');
+  },
+
+  async deleteVisionJob(jobId: string): Promise<any> {
+    return request(`/vision/jobs/${jobId}`, {
+      method: 'DELETE'
+    });
+  },
+
+  // Spotify Integration
+  async getSpotifyStatus(): Promise<{
+    connected: boolean;
+    configured: boolean;
+    processing: boolean;
+  }> {
+    return request('/spotify/status');
+  },
+
+  async setSpotifyCredentials(
+    clientId: string,
+    clientSecret: string
+  ): Promise<{ success: boolean; message: string }> {
+    return request('/spotify/credentials', {
+      method: 'POST',
+      body: JSON.stringify({ client_id: clientId, client_secret: clientSecret })
+    });
+  },
+
+  async getSpotifyAuthUrl(): Promise<{ url: string }> {
+    return request('/spotify/auth/url');
+  },
+
+  async disconnectSpotify(): Promise<{ success: boolean }> {
+    return request('/spotify/disconnect', { method: 'POST' });
+  },
+
+  async startSpotifyProcessing(
+    startDate?: string,
+    endDate?: string
+  ): Promise<{ started: boolean }> {
+    return request('/spotify/process', {
+      method: 'POST',
+      body: JSON.stringify({
+        start_date: startDate || null,
+        end_date: endDate || null
+      })
+    });
+  },
+
+  async uploadSpotifyJson(
+    data: unknown[],
+    startDate?: string,
+    endDate?: string
+  ): Promise<{ started: boolean }> {
+    return request('/spotify/process/json', {
+      method: 'POST',
+      body: JSON.stringify({
+        data,
+        start_date: startDate || null,
+        end_date: endDate || null
+      })
+    });
+  },
+
+  async getSpotifyProgress(): Promise<{
+    active: boolean;
+    stage: string | null;
+    progress: number;
+    current_day: string | null;
+    results_count: number;
+    error: string | null;
+  }> {
+    return request('/spotify/progress');
+  },
+
+  async getSpotifyResults(): Promise<{
+    daily_analyses: any[];
+    synthesis: any | null;
+  }> {
+    return request('/spotify/results');
+  },
+
+  async cancelSpotifyProcessing(): Promise<{ cancelled: boolean }> {
+    return request('/spotify/cancel', { method: 'POST' });
   }
 };

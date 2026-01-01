@@ -1,7 +1,7 @@
 """
 Memory Matter routes - CRUD operations and querying.
 """
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, BackgroundTasks
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import date
@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from operations import feed_memory, query_memory, ensure_data_files
 from models import MemoryMatter, TimestampConfidence, DecayState
+from data.profiles import check_and_update_profiles
 import pandas as pd
 
 router = APIRouter()
@@ -135,7 +136,7 @@ async def get_matter(matter_id: str):
 
 
 @router.post("")
-async def create_matter(matter: MatterCreate):
+async def create_matter(matter: MatterCreate, background_tasks: BackgroundTasks):
     """Feed new memory matter to the pool."""
     try:
         result = feed_memory(
@@ -151,6 +152,8 @@ async def create_matter(matter: MatterCreate):
             pool_reaction=matter.pool_reaction,
             linked_matter=matter.linked_matter
         )
+        # Trigger profile updates for mentioned people in background
+        background_tasks.add_task(check_and_update_profiles, matter.raw)
         return result.to_dict()
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

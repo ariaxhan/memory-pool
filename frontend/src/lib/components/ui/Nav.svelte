@@ -11,7 +11,9 @@
     { path: '/insights', label: 'Insights', icon: '◆', description: 'Analysis history' },
     { path: '/visualize', label: 'Visualize', icon: '◐', description: 'Charts' },
     { path: '/predict', label: 'Predict', icon: '◬', description: 'ML predictions' },
+    { path: '/vision', label: 'Vision', icon: '▣', description: 'Image synthesis' },
     { path: '/import', label: 'Import', icon: '↓', description: 'Feed data' },
+    { path: '/spotify', label: 'Sonic', icon: '♪', description: 'Listening analysis' },
     { path: '/settings', label: 'Settings', icon: '◧', description: 'People & config' },
   ];
 
