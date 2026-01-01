@@ -204,13 +204,20 @@ export const api = {
   },
 
   // Chat
-  async chat(messages: { role: string; content: string }[], contextFilter?: Record<string, unknown>): Promise<any> {
+  async chat(
+    messages: { role: string; content: string }[],
+    contextFilter?: Record<string, unknown>,
+    memoryLimit: number = 20,
+    sessionId: string = 'default'
+  ): Promise<any> {
     return request('/chat/', {
       method: 'POST',
       body: JSON.stringify({
         messages,
         context_filter: contextFilter,
-        memory_limit: 20
+        memory_limit: memoryLimit,
+        session_id: sessionId,
+        smart_context: true
       })
     });
   },
@@ -228,5 +235,98 @@ export const api = {
 
   async getChatStatus(): Promise<any> {
     return request('/chat/status');
+  },
+
+  async getSlashCommands(): Promise<any> {
+    return request('/chat/commands');
+  },
+
+  async getSessionFocus(sessionId: string = 'default'): Promise<any> {
+    return request(`/chat/focus?session_id=${sessionId}`);
+  },
+
+  async setSessionFocus(sessionId: string = 'default', focus: Record<string, unknown>): Promise<any> {
+    return request(`/chat/focus?session_id=${sessionId}`, {
+      method: 'POST',
+      body: JSON.stringify(focus)
+    });
+  },
+
+  async clearSessionFocus(sessionId: string = 'default'): Promise<any> {
+    return request(`/chat/focus?session_id=${sessionId}`, {
+      method: 'DELETE'
+    });
+  },
+
+  async getContextData(): Promise<{
+    people: string[];
+    layers: string[];
+    tags: string[];
+    memory_ids: string[];
+    synthesis_ids: string[];
+  }> {
+    return request('/chat/context-data');
+  },
+
+  async debugParse(message: string): Promise<any> {
+    return request(`/chat/debug-parse?message=${encodeURIComponent(message)}`, {
+      method: 'POST'
+    });
+  },
+
+  // Settings / People Management
+  async getPeople(): Promise<{ people: string[]; aliases: Record<string, string> }> {
+    return request('/settings/people');
+  },
+
+  async getPeopleDetails(): Promise<{
+    people: Array<{
+      name: string;
+      memory_count: number;
+      sample_memories: Array<{
+        id: string;
+        date: string;
+        preview: string;
+        layers: string;
+        toxicity: number;
+        nutrient: number;
+      }>;
+    }>;
+  }> {
+    return request('/settings/people/details');
+  },
+
+  async getPersonMemories(name: string, limit: number = 50): Promise<{
+    person: string;
+    count: number;
+    memories: any[];
+  }> {
+    return request(`/settings/people/${encodeURIComponent(name)}/memories?limit=${limit}`);
+  },
+
+  async addPerson(name: string): Promise<{ message: string; people: string[] }> {
+    return request('/settings/people', {
+      method: 'POST',
+      body: JSON.stringify({ name })
+    });
+  },
+
+  async removePerson(name: string): Promise<{ message: string; people: string[] }> {
+    return request(`/settings/people/${encodeURIComponent(name)}`, {
+      method: 'DELETE'
+    });
+  },
+
+  async addAlias(alias: string, canonical: string): Promise<{ message: string; aliases: Record<string, string> }> {
+    return request('/settings/people/alias', {
+      method: 'POST',
+      body: JSON.stringify({ alias, canonical })
+    });
+  },
+
+  async removeAlias(alias: string): Promise<{ message: string; aliases: Record<string, string> }> {
+    return request(`/settings/people/alias/${encodeURIComponent(alias)}`, {
+      method: 'DELETE'
+    });
   }
 };

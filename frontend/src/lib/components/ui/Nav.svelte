@@ -12,6 +12,7 @@
     { path: '/visualize', label: 'Visualize', icon: '◐', description: 'Charts' },
     { path: '/predict', label: 'Predict', icon: '◬', description: 'ML predictions' },
     { path: '/import', label: 'Import', icon: '↓', description: 'Feed data' },
+    { path: '/settings', label: 'Settings', icon: '◧', description: 'People & config' },
   ];
 
   let isCollapsed = $state(false);

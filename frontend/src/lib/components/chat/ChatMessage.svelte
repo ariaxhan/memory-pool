@@ -1,25 +1,34 @@
 <script lang="ts">
   interface Props {
-    role: 'user' | 'assistant';
+    role: 'user' | 'assistant' | 'system';
     content: string;
     timestamp?: string;
+    type?: 'chat' | 'command' | 'error' | 'clear';
   }
 
-  let { role, content, timestamp }: Props = $props();
+  let { role, content, timestamp, type = 'chat' }: Props = $props();
 
   let formattedTime = $derived(
     timestamp ? new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
   );
+
+  let roleLabel = $derived(() => {
+    if (role === 'user') return 'You';
+    if (role === 'system') return 'System';
+    return 'Pool';
+  });
+
+  let isCommand = $derived(type === 'command' || role === 'system');
 </script>
 
-<div class="message {role}">
+<div class="message {role}" class:command={isCommand} class:error={type === 'error'}>
   <div class="message-header">
-    <span class="role-label">{role === 'user' ? 'You' : 'Pool'}</span>
+    <span class="role-label">{roleLabel()}</span>
     {#if formattedTime}
       <span class="timestamp">{formattedTime}</span>
     {/if}
   </div>
-  <div class="message-content">
+  <div class="message-content" class:mono={isCommand}>
     {content}
   </div>
 </div>
@@ -44,6 +53,19 @@
     margin-right: var(--space-8);
   }
 
+  .message.system,
+  .message.command {
+    background: var(--void-2);
+    border: 1px solid var(--glow-violet);
+    border-left-width: 3px;
+    margin-right: var(--space-4);
+    margin-left: var(--space-4);
+  }
+
+  .message.error {
+    border-color: var(--glow-coral);
+  }
+
   .message-header {
     display: flex;
     justify-content: space-between;
@@ -66,6 +88,15 @@
     color: var(--glow-cyan);
   }
 
+  .message.system .role-label,
+  .message.command .role-label {
+    color: var(--glow-violet);
+  }
+
+  .message.error .role-label {
+    color: var(--glow-coral);
+  }
+
   .timestamp {
     font-size: var(--text-xs);
     color: var(--text-muted);
@@ -77,5 +108,10 @@
     line-height: var(--leading-relaxed);
     color: var(--text-primary);
     white-space: pre-wrap;
+  }
+
+  .message-content.mono {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
   }
 </style>
