@@ -17,6 +17,7 @@
 
   let peopleDetails = $state<PersonDetail[]>([]);
   let aliases = $state<Record<string, string>>({});
+  let profiles = $state<Record<string, any>>({});
   let newPersonName = $state('');
   let newAliasFrom = $state('');
   let newAliasTo = $state('');
@@ -27,6 +28,7 @@
   let personMemories = $state<any[]>([]);
   let loadingMemories = $state(false);
   let showAliasForm = $state(false);
+  let generatingProfile = $state<string | null>(null);
 
   // Undo state
   let recentlyRemoved = $state<{ name: string; timeout: number } | null>(null);
@@ -40,12 +42,14 @@
     loading = true;
     error = null;
     try {
-      const [detailsData, aliasData] = await Promise.all([
+      const [detailsData, aliasData, profilesData] = await Promise.all([
         api.getPeopleDetails(),
-        api.getPeople()
+        api.getPeople(),
+        api.getProfiles()
       ]);
       peopleDetails = detailsData.people;
       aliases = aliasData.aliases;
+      profiles = profilesData.profiles || {};
     } catch (e) {
       error = e instanceof Error ? e.message : 'Failed to load people';
     } finally {
@@ -195,6 +199,30 @@
     }
     return null;
   }
+
+  async function generatePersonProfile(name: string) {
+    generatingProfile = name;
+    error = null;
+    try {
+      const result = await api.generateProfile(name);
+      if (result.profile) {
+        profiles = { ...profiles, [name]: result.profile };
+        successMessage = `Generated profile for ${name}`;
+        setTimeout(() => successMessage = null, 3000);
+      } else {
+        error = `No memories found for ${name}`;
+      }
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Failed to generate profile';
+    } finally {
+      generatingProfile = null;
+    }
+  }
+
+  function formatProfileDate(isoDate: string): string {
+    const date = new Date(isoDate);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
 </script>
 
 <svelte:head>
@@ -326,35 +354,69 @@
 
           {#if expandedPerson === person.name}
             <div class="tile-content">
-              {#if loadingMemories}
-                <div class="loading-memories">Loading memories...</div>
-              {:else if personMemories.length === 0}
-                <div class="no-memories">No memories found</div>
-              {:else}
-                <div class="memories-list">
-                  {#each personMemories as mem}
-                    <div class="memory-card">
-                      <div class="memory-meta">
-                        <span class="memory-id">{mem.id}</span>
-                        <span class="memory-date">{mem.timestamp_actual}</span>
-                        <span class="memory-scores">
-                          <span class="tox">T{mem.toxicity}</span>
-                          <span class="nut">N{mem.nutrient_density}</span>
-                        </span>
-                      </div>
-                      <div class="memory-layers">
-                        {#each formatLayers(mem.layers) as layer}
-                          <span class="layer">{layer}</span>
-                        {/each}
-                      </div>
-                      <div class="memory-content">{mem.raw}</div>
-                      {#if mem.tags}
-                        <div class="memory-tags">{mem.tags}</div>
-                      {/if}
-                    </div>
-                  {/each}
+              <!-- Profile Section -->
+              <div class="profile-section">
+                <div class="profile-header">
+                  <h4>Profile</h4>
+                  <button
+                    class="generate-btn"
+                    onclick={() => generatePersonProfile(person.name)}
+                    disabled={generatingProfile === person.name}
+                  >
+                    {#if generatingProfile === person.name}
+                      Generating...
+                    {:else if profiles[person.name]}
+                      Regenerate
+                    {:else}
+                      Generate Profile
+                    {/if}
+                  </button>
                 </div>
-              {/if}
+                {#if profiles[person.name]}
+                  <div class="profile-content">
+                    <pre class="profile-text">{profiles[person.name].content}</pre>
+                    <div class="profile-meta">
+                      Based on {profiles[person.name].memory_count} memories | Generated {formatProfileDate(profiles[person.name].generated_at)}
+                    </div>
+                  </div>
+                {:else}
+                  <div class="no-profile">No profile generated yet</div>
+                {/if}
+              </div>
+
+              <!-- Memories Section -->
+              <div class="memories-section">
+                <h4>Memories ({person.memory_count})</h4>
+                {#if loadingMemories}
+                  <div class="loading-memories">Loading memories...</div>
+                {:else if personMemories.length === 0}
+                  <div class="no-memories">No memories found</div>
+                {:else}
+                  <div class="memories-list">
+                    {#each personMemories as mem}
+                      <div class="memory-card">
+                        <div class="memory-meta">
+                          <span class="memory-id">{mem.id}</span>
+                          <span class="memory-date">{mem.timestamp_actual}</span>
+                          <span class="memory-scores">
+                            <span class="tox">T{mem.toxicity ?? 0}</span>
+                            <span class="nut">N{mem.nutrient_density ?? 0}</span>
+                          </span>
+                        </div>
+                        <div class="memory-layers">
+                          {#each formatLayers(mem.layers) as layer}
+                            <span class="layer">{layer}</span>
+                          {/each}
+                        </div>
+                        <div class="memory-content">{mem.raw}</div>
+                        {#if mem.tags}
+                          <div class="memory-tags">{mem.tags}</div>
+                        {/if}
+                      </div>
+                    {/each}
+                  </div>
+                {/if}
+              </div>
             </div>
           {/if}
         </div>
@@ -744,8 +806,96 @@
     border-top: 1px solid var(--border-subtle);
     padding: var(--space-4);
     background: var(--void-2);
-    max-height: 500px;
+    max-height: 600px;
     overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  /* Profile section */
+  .profile-section {
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .profile-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-3);
+  }
+
+  .profile-header h4,
+  .memories-section h4 {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .generate-btn {
+    padding: var(--space-1) var(--space-3);
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .generate-btn:hover:not(:disabled) {
+    border-color: var(--glow-violet);
+    color: var(--glow-violet);
+  }
+
+  .generate-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .profile-content {
+    background: var(--surface-0);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+  }
+
+  .profile-text {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--text-primary);
+    line-height: var(--leading-relaxed);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    margin: 0;
+  }
+
+  .profile-meta {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .no-profile {
+    padding: var(--space-4);
+    text-align: center;
+    color: var(--text-ghost);
+    font-size: var(--text-sm);
+    background: var(--surface-0);
+    border: 1px dashed var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+
+  /* Memories section */
+  .memories-section h4 {
+    margin-bottom: var(--space-3);
   }
 
   .loading-memories, .no-memories {

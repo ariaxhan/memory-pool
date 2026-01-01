@@ -3,6 +3,7 @@
 
   const navItems = [
     { path: '/', label: 'Observe', icon: '◉', description: 'Pool state' },
+    { path: '/ingest', label: 'Ingest', icon: '◍', description: 'Raw text parsing' },
     { path: '/chat', label: 'Chat', icon: '◌', description: 'Memory companion' },
     { path: '/pool-states', label: 'History', icon: '◫', description: 'Pool evolution' },
     { path: '/matter', label: 'Matter', icon: '◈', description: 'Memory matter' },

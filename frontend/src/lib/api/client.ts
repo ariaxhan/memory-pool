@@ -472,5 +472,122 @@ export const api = {
 
   async cancelSpotifyProcessing(): Promise<{ cancelled: boolean }> {
     return request('/spotify/cancel', { method: 'POST' });
+  },
+
+  // Ingest - Raw Text Parsing
+  async getIngestStatus(): Promise<{
+    available: boolean;
+    message: string;
+    pool_stats: {
+      total_memories: number;
+      people_count: number;
+      tag_count: number;
+    };
+  }> {
+    return request('/ingest/status');
+  },
+
+  async analyzeIngestText(
+    rawText: string,
+    sourceHint?: string,
+    dateHint?: string
+  ): Promise<{
+    extraction: {
+      keywords?: string[];
+      people_mentioned?: string[];
+      date_hints?: string[];
+      layers_detected?: string[];
+      emotion_indicators?: string[];
+    };
+    people_detected: string[];
+    context_memories: Array<{
+      id: string;
+      date: string;
+      layers: string;
+      preview: string;
+      toxicity: number;
+      nutrient: number;
+      tags: string;
+    }>;
+    known_people: string[];
+  }> {
+    return request('/ingest/analyze', {
+      method: 'POST',
+      body: JSON.stringify({
+        raw_text: rawText,
+        source_hint: sourceHint,
+        date_hint: dateHint
+      })
+    });
+  },
+
+  async parseIngestText(
+    rawText: string,
+    sourceHint?: string,
+    dateHint?: string,
+    contextMemoryIds?: string[]
+  ): Promise<{
+    entries: Array<{
+      timestamp_actual: string;
+      timestamp_confidence: string;
+      source_type: string;
+      raw: string;
+      layers: string;
+      tags: string;
+      toxicity: number;
+      nutrient_density: number;
+      decay_state: string;
+      linked_matter: string;
+      suggested_pool_reaction: string;
+    }>;
+    pattern_analysis: {
+      reinforcement: string[];
+      contradiction: string[];
+      evolution: string[];
+      new_patterns: string[];
+    };
+    detected_entities: {
+      people: string[];
+      dates_mentioned: string[];
+      locations: string[];
+    };
+    context_used: number;
+    raw_text_length: number;
+  }> {
+    return request('/ingest/parse', {
+      method: 'POST',
+      body: JSON.stringify({
+        raw_text: rawText,
+        source_hint: sourceHint,
+        date_hint: dateHint,
+        context_memory_ids: contextMemoryIds
+      })
+    });
+  },
+
+  async saveIngestEntries(
+    entries: Array<{
+      timestamp_actual: string;
+      timestamp_confidence: string;
+      source_type: string;
+      raw: string;
+      layers: string;
+      tags: string;
+      toxicity: number;
+      nutrient_density: number;
+      decay_state: string;
+      pool_reaction?: string;
+      linked_matter?: string;
+    }>
+  ): Promise<{
+    success: boolean;
+    saved_count: number;
+    saved_ids: string[];
+    errors: Array<{ index: number; error: string }>;
+  }> {
+    return request('/ingest/save', {
+      method: 'POST',
+      body: JSON.stringify({ entries })
+    });
   }
 };
