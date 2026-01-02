@@ -553,6 +553,7 @@ export const api = {
     };
     context_used: number;
     raw_text_length: number;
+    original_raw_text: string;
   }> {
     return request('/ingest/parse', {
       method: 'POST',

@@ -250,13 +250,20 @@ async def parse_text(request: ParseRequest) -> Dict[str, Any]:
         # Validate and set defaults for entries
         entries = result.get("entries", [])
         validated_entries = []
+        original_raw = request.raw_text.strip()
 
         for entry in entries:
+            entry_raw = entry.get("raw", "")
+
+            # Fallback: if single entry and LLM significantly shortened the text, use original
+            if len(entries) == 1 and len(entry_raw) < len(original_raw) * 0.5:
+                entry_raw = original_raw
+
             validated = {
                 "timestamp_actual": entry.get("timestamp_actual", date.today().isoformat()),
                 "timestamp_confidence": entry.get("timestamp_confidence", "fuzzy"),
                 "source_type": entry.get("source_type", request.source_hint or "note"),
-                "raw": entry.get("raw", ""),
+                "raw": entry_raw,
                 "layers": entry.get("layers", "self"),
                 "tags": entry.get("tags", ""),
                 "toxicity": min(5, max(0, int(entry.get("toxicity", 2)))),
@@ -281,7 +288,8 @@ async def parse_text(request: ParseRequest) -> Dict[str, Any]:
                 "locations": []
             }),
             "context_used": len(context_memories),
-            "raw_text_length": len(request.raw_text)
+            "raw_text_length": len(request.raw_text),
+            "original_raw_text": original_raw
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

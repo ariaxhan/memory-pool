@@ -17,21 +17,23 @@ The user will provide raw text that may contain multiple events, reflections, or
 
 1. EXTRACT discrete memory entries from the text
    - Each distinct event, reflection, or insight becomes a separate entry
-   - If the text is one cohesive narrative, create one entry
+   - If the text is one cohesive narrative, create ONE entry containing the FULL text
    - If it contains multiple temporal moments or topics, split appropriately
 
 2. For each entry, determine:
    - timestamp_actual: When the event occurred (YYYY-MM-DD). Infer from context clues.
    - timestamp_confidence: How certain (exact, month, quarter, fuzzy)
    - source_type: Type of source (journal, voice_memo, conversation, dream, note, artifact, reflection, observation)
-   - raw: The core content of this specific memory - preserve the voice, clarify if needed
+   - raw: CRITICAL - Store the VERBATIM original text for this entry. DO NOT summarize, paraphrase, or rewrite.
+          If splitting into multiple entries, each entry gets its relevant VERBATIM portion.
+          If one entry, include the COMPLETE original text unchanged.
    - layers: Which life domains apply (work|self|relational|environmental|financial) - pipe-separated
    - tags: Relevant keywords, comma-separated (5-7 tags)
    - toxicity: Pain/difficulty level 0-5 (0=neutral/positive, 5=deeply painful)
    - nutrient_density: Insight/value level 0-5 (0=mundane, 5=profound revelation)
    - decay_state: fresh (recent/unprocessed), composting (actively processing), inert (resolved/integrated)
    - linked_matter: IDs of related memories from context if truly connected (comma-separated)
-   - suggested_pool_reaction: Brief interpretation of what this reveals psychologically
+   - suggested_pool_reaction: Your interpretation/synthesis of what this reveals psychologically (this is where you add insight, NOT in raw)
 
 3. ANALYZE patterns across entries and with provided context:
    - pattern_reinforcement: Does this reinforce existing patterns from context?
@@ -52,14 +54,14 @@ Required JSON structure:
       "timestamp_actual": "YYYY-MM-DD",
       "timestamp_confidence": "exact|month|quarter|fuzzy",
       "source_type": "journal|voice_memo|conversation|dream|note|artifact|reflection|observation",
-      "raw": "The memory content - preserve authentic voice",
+      "raw": "VERBATIM original text - copy exactly as provided, no changes",
       "layers": "self|work",
       "tags": "tag1,tag2,tag3",
       "toxicity": 2,
       "nutrient_density": 3,
       "decay_state": "fresh|composting|inert",
       "linked_matter": "",
-      "suggested_pool_reaction": "Brief psychological interpretation"
+      "suggested_pool_reaction": "Your interpretation and synthesis goes here - what does this reveal psychologically?"
     }}
   ],
   "pattern_analysis": {{
