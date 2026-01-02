@@ -82,6 +82,110 @@ export const api = {
     });
   },
 
+  // Semantic Search
+  async semanticSearch(
+    query: string,
+    options: {
+      limit?: number;
+      layer?: string;
+      minToxicity?: number;
+      maxToxicity?: number;
+      minNutrient?: number;
+      maxNutrient?: number;
+      dateStart?: string;
+      dateEnd?: string;
+    } = {}
+  ): Promise<{ query: string; count: number; results: any[] }> {
+    return request('/matter/search/semantic', {
+      method: 'POST',
+      body: JSON.stringify({
+        query,
+        limit: options.limit || 10,
+        layer: options.layer,
+        min_toxicity: options.minToxicity,
+        max_toxicity: options.maxToxicity,
+        min_nutrient: options.minNutrient,
+        max_nutrient: options.maxNutrient,
+        date_start: options.dateStart,
+        date_end: options.dateEnd
+      })
+    });
+  },
+
+  async hybridSearch(
+    query: string,
+    options: {
+      limit?: number;
+      semanticWeight?: number;
+      layer?: string;
+      minToxicity?: number;
+      maxToxicity?: number;
+      minNutrient?: number;
+      dateStart?: string;
+      dateEnd?: string;
+    } = {}
+  ): Promise<{ query: string; semantic_weight: number; count: number; results: any[] }> {
+    return request('/matter/search/hybrid', {
+      method: 'POST',
+      body: JSON.stringify({
+        query,
+        limit: options.limit || 10,
+        semantic_weight: options.semanticWeight || 0.7,
+        layer: options.layer,
+        min_toxicity: options.minToxicity,
+        max_toxicity: options.maxToxicity,
+        min_nutrient: options.minNutrient,
+        date_start: options.dateStart,
+        date_end: options.dateEnd
+      })
+    });
+  },
+
+  async findSimilar(
+    matterId: string,
+    limit: number = 5
+  ): Promise<{ source_id: string; count: number; similar: any[] }> {
+    return request(`/matter/${matterId}/similar?limit=${limit}`);
+  },
+
+  // Embeddings Management
+  async getEmbeddingStatus(): Promise<{
+    initialized: boolean;
+    indexed_count: number;
+    csv_count: number;
+    in_sync: boolean;
+    rebuild_in_progress?: boolean;
+    rebuild_progress?: { current: number; total: number };
+    last_rebuild?: { success: boolean; indexed: number; total: number; errors: number };
+    error?: string;
+  }> {
+    return request('/embeddings/status');
+  },
+
+  async rebuildEmbeddings(): Promise<{ started: boolean; message: string }> {
+    return request('/embeddings/rebuild', { method: 'POST' });
+  },
+
+  async getRebuildProgress(): Promise<{
+    in_progress: boolean;
+    progress: number;
+    total: number;
+    error: string | null;
+    last_result: { success: boolean; indexed?: number; total?: number; errors?: number; error?: string } | null;
+  }> {
+    return request('/embeddings/rebuild/progress');
+  },
+
+  async initializeEmbeddings(): Promise<{
+    initialized: boolean;
+    indexed_count?: number;
+    csv_count?: number;
+    in_sync?: boolean;
+    error?: string;
+  }> {
+    return request('/embeddings/initialize', { method: 'POST' });
+  },
+
   // Synthesis
   async getSynthesis(type?: string): Promise<any[]> {
     const query = type ? `?type=${type}` : '';

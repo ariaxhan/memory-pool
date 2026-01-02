@@ -254,3 +254,111 @@ async def delete_matter(matter_id: str):
     df.to_csv(csv_path, index=False)
 
     return {"deleted": matter_id}
+
+
+# ===== SEMANTIC SEARCH ENDPOINTS =====
+
+class SemanticSearchRequest(BaseModel):
+    query: str
+    limit: int = 10
+    layer: Optional[str] = None
+    min_toxicity: Optional[int] = None
+    max_toxicity: Optional[int] = None
+    min_nutrient: Optional[int] = None
+    max_nutrient: Optional[int] = None
+    date_start: Optional[str] = None
+    date_end: Optional[str] = None
+
+
+class HybridSearchRequest(BaseModel):
+    query: str
+    limit: int = 10
+    semantic_weight: float = 0.7
+    layer: Optional[str] = None
+    min_toxicity: Optional[int] = None
+    max_toxicity: Optional[int] = None
+    min_nutrient: Optional[int] = None
+    date_start: Optional[str] = None
+    date_end: Optional[str] = None
+
+
+@router.post("/search/semantic")
+async def semantic_search(request: SemanticSearchRequest):
+    """
+    Semantic search using vector embeddings.
+
+    Finds memories by meaning/concept rather than keyword matching.
+    Falls back to keyword search if embeddings unavailable.
+    """
+    from data.access import data
+
+    results = data.semantic_search(
+        query=request.query,
+        limit=request.limit,
+        layer=request.layer,
+        min_toxicity=request.min_toxicity,
+        max_toxicity=request.max_toxicity,
+        min_nutrient=request.min_nutrient,
+        max_nutrient=request.max_nutrient,
+        date_start=request.date_start,
+        date_end=request.date_end
+    )
+
+    return {
+        "query": request.query,
+        "count": len(results),
+        "results": results
+    }
+
+
+@router.post("/search/hybrid")
+async def hybrid_search(request: HybridSearchRequest):
+    """
+    Hybrid search combining semantic and keyword matching.
+
+    Uses weighted combination of semantic similarity and keyword presence.
+    semantic_weight (0-1) controls the balance.
+    """
+    from data.access import data
+
+    results = data.hybrid_search(
+        query=request.query,
+        limit=request.limit,
+        semantic_weight=request.semantic_weight,
+        layer=request.layer,
+        min_toxicity=request.min_toxicity,
+        max_toxicity=request.max_toxicity,
+        min_nutrient=request.min_nutrient,
+        date_start=request.date_start,
+        date_end=request.date_end
+    )
+
+    return {
+        "query": request.query,
+        "semantic_weight": request.semantic_weight,
+        "count": len(results),
+        "results": results
+    }
+
+
+@router.get("/{matter_id}/similar")
+async def find_similar(matter_id: str, limit: int = 5):
+    """
+    Find memories similar to the given memory.
+
+    Uses vector embeddings to find semantically related entries.
+    """
+    from data.access import data
+
+    # Verify source exists
+    source = data.get_memory(matter_id)
+    if not source:
+        raise HTTPException(status_code=404, detail="Memory not found")
+
+    similar = data.find_similar_memories(matter_id, limit)
+
+    return {
+        "source_id": matter_id,
+        "count": len(similar),
+        "similar": similar
+    }

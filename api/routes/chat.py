@@ -156,20 +156,50 @@ def build_smart_context(
     memory_ids = filters.pop('memory_ids', None)
     synthesis_ids = filters.pop('synthesis_ids', None)
 
-    # Search memories
-    memories = data.search_memories(
-        keywords=filters.get('keywords'),
-        layer=filters.get('layer'),
-        tags=filters.get('tags'),
-        person=filters.get('person'),
-        date_start=filters.get('date_start'),
-        date_end=filters.get('date_end'),
-        min_toxicity=filters.get('min_toxicity'),
-        max_toxicity=filters.get('max_toxicity'),
-        min_nutrient=filters.get('min_nutrient'),
-        ids=memory_ids,
-        limit=memory_limit
-    )
+    # Search memories - use semantic search when keywords/natural language present
+    keywords = filters.get('keywords')
+    if keywords and not memory_ids:
+        # Use semantic search for natural language queries
+        try:
+            memories = data.semantic_search(
+                query=' '.join(keywords) if isinstance(keywords, list) else str(keywords),
+                limit=memory_limit,
+                layer=filters.get('layer'),
+                min_toxicity=filters.get('min_toxicity'),
+                max_toxicity=filters.get('max_toxicity'),
+                min_nutrient=filters.get('min_nutrient'),
+                date_start=filters.get('date_start'),
+                date_end=filters.get('date_end')
+            )
+        except Exception:
+            # Fallback to keyword search
+            memories = data.search_memories(
+                keywords=keywords,
+                layer=filters.get('layer'),
+                tags=filters.get('tags'),
+                person=filters.get('person'),
+                date_start=filters.get('date_start'),
+                date_end=filters.get('date_end'),
+                min_toxicity=filters.get('min_toxicity'),
+                max_toxicity=filters.get('max_toxicity'),
+                min_nutrient=filters.get('min_nutrient'),
+                limit=memory_limit
+            )
+    else:
+        # Standard search for filtered/ID-based queries
+        memories = data.search_memories(
+            keywords=keywords,
+            layer=filters.get('layer'),
+            tags=filters.get('tags'),
+            person=filters.get('person'),
+            date_start=filters.get('date_start'),
+            date_end=filters.get('date_end'),
+            min_toxicity=filters.get('min_toxicity'),
+            max_toxicity=filters.get('max_toxicity'),
+            min_nutrient=filters.get('min_nutrient'),
+            ids=memory_ids,
+            limit=memory_limit
+        )
 
     # Search syntheses
     syntheses = data.search_syntheses(

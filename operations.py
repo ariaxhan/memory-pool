@@ -127,6 +127,22 @@ def feed_memory(
     df = pd.concat([df, new_row], ignore_index=True)
     df.to_csv(MEMORY_MATTER_CSV, index=False)
 
+    # Add to vector index (non-blocking)
+    try:
+        from embeddings import embeddings
+        if embeddings.is_available():
+            metadata = {
+                'timestamp_actual': timestamp_actual.isoformat(),
+                'layers': layers,
+                'tags': tags,
+                'toxicity': toxicity,
+                'nutrient_density': nutrient_density,
+                'source_type': source_type
+            }
+            embeddings.add_memory(memory.id, raw, metadata)
+    except Exception as e:
+        print(f"[feed] Embedding failed (non-critical): {e}")
+
     return memory
 
 

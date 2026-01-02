@@ -127,16 +127,24 @@ async def analyze_text(request: AnalyzeRequest) -> Dict[str, Any]:
             if person.lower() in text_lower and person not in mentioned_people:
                 mentioned_people.append(person)
 
-        # Search for relevant context
+        # Search for relevant context using semantic search
         search_keywords = extraction.get("keywords", [])[:5]
         context_memories = []
 
-        # Search by keywords
-        if search_keywords:
-            context_memories = data.search_memories(
-                keywords=search_keywords,
+        # Primary search: semantic search on full text or keywords
+        search_query = ' '.join(search_keywords) if search_keywords else request.raw_text[:200]
+        try:
+            context_memories = data.semantic_search(
+                query=search_query,
                 limit=8
             )
+        except Exception:
+            # Fallback to keyword search if semantic unavailable
+            if search_keywords:
+                context_memories = data.search_memories(
+                    keywords=search_keywords,
+                    limit=8
+                )
 
         # Search by person if mentioned
         if mentioned_people:

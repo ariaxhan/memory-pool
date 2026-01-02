@@ -170,7 +170,7 @@
       <div class="upload-step">
         <ImageDropZone
           onFilesSelected={handleFilesSelected}
-          disabled={$visionLoading || ($capabilities && !$capabilities.ready)}
+          disabled={$visionLoading || Boolean($capabilities && $capabilities.ready === false)}
         />
 
         {#if selectedFiles.length > 0}
@@ -181,7 +181,7 @@
             <button
               class="process-btn"
               onclick={handleStartProcessing}
-              disabled={$visionLoading || ($capabilities && !$capabilities.ready)}
+              disabled={$visionLoading || ($capabilities && $capabilities.ready === false)}
               type="button"
             >
               {#if $visionLoading}

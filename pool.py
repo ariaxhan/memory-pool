@@ -416,6 +416,86 @@ def synthesis(matter_ids):
         raise click.Abort()
 
 
+@cli.command()
+@click.option('--force', is_flag=True, help='Force rebuild even if already indexed')
+@click.option('--status', is_flag=True, help='Show embedding status only')
+def embed(force, status):
+    """
+    EMBED -- Build or rebuild the semantic search index.
+
+    Creates vector embeddings for all memory matter entries.
+    Required for semantic search functionality.
+
+    Example:
+        pool.py embed           # Build initial index
+        pool.py embed --force   # Force rebuild
+        pool.py embed --status  # Show sync status
+    """
+    try:
+        from embeddings import embeddings
+
+        if status:
+            # Show status only
+            sync_status = embeddings.get_sync_status()
+            click.echo("=" * 60)
+            click.echo("EMBEDDING INDEX STATUS")
+            click.echo("=" * 60)
+            click.echo(f"Initialized: {sync_status.get('initialized', False)}")
+            click.echo(f"Indexed entries: {sync_status.get('indexed_count', 0)}")
+            click.echo(f"CSV entries: {sync_status.get('csv_count', 0)}")
+            click.echo(f"In sync: {sync_status.get('in_sync', False)}")
+            if sync_status.get('error'):
+                click.echo(f"Error: {sync_status['error']}")
+            click.echo("=" * 60)
+            return
+
+        sync_status = embeddings.get_sync_status()
+
+        if sync_status.get('initialized') and sync_status.get('in_sync') and not force:
+            click.echo(f"Index already in sync ({sync_status['indexed_count']} entries)")
+            click.echo("Use --force to rebuild anyway")
+            return
+
+        click.echo("Building semantic search index...")
+        click.echo("This may take a minute for large datasets...")
+        click.echo("(First run will download embedding model ~80MB)")
+        click.echo()
+
+        with click.progressbar(length=100, label='Indexing') as bar:
+            last_pct = 0
+
+            def progress(current, total):
+                nonlocal last_pct
+                if total > 0:
+                    pct = int(current / total * 100)
+                    if pct > last_pct:
+                        bar.update(pct - last_pct)
+                        last_pct = pct
+
+            result = embeddings.rebuild_index(progress)
+            # Fill remaining progress
+            bar.update(100 - last_pct)
+
+        if result['success']:
+            click.echo(f"\n[OK] Indexed {result['indexed']} of {result['total']} memories")
+            if result['errors']:
+                click.echo(f"  Warnings: {len(result['errors'])} entries failed")
+                for err in result['errors'][:3]:
+                    click.echo(f"    - {err.get('id', 'unknown')}: {err.get('error', 'unknown error')}")
+        else:
+            click.echo(f"\n[FAIL] Indexing failed", err=True)
+            for err in result.get('errors', [])[:5]:
+                click.echo(f"  {err.get('error', 'unknown error')}", err=True)
+
+    except ImportError as e:
+        click.echo("[FAIL] Embedding dependencies not installed", err=True)
+        click.echo("  Run: pip install chromadb sentence-transformers", err=True)
+        raise click.Abort()
+    except Exception as e:
+        click.echo(f"[FAIL] Error building index: {e}", err=True)
+        raise click.Abort()
+
+
 if __name__ == '__main__':
     cli()
 

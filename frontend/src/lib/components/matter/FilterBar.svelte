@@ -1,22 +1,28 @@
 <script lang="ts">
   import type { MatterFilters } from '$lib/stores/matter';
   import { selectedMatterIds, selectAllMatter, clearMatterSelection, matter } from '$lib/stores/matter';
+  import { api } from '$lib/api/client';
 
   let {
     filters,
-    onFilterChange
+    onFilterChange,
+    onSemanticResults
   }: {
     filters: MatterFilters;
     onFilterChange: (filters: MatterFilters) => void;
+    onSemanticResults?: (results: any[]) => void;
   } = $props();
 
   let searchValue = $state(filters.search || '');
   let showAdvanced = $state(false);
   let debounceTimer: ReturnType<typeof setTimeout>;
+  let searchMode = $state<'auto' | 'keyword' | 'semantic'>('auto');
+  let isSearching = $state(false);
+  let lastSearchWasSemantic = $state(false);
 
   const layers = ['work', 'self', 'relational', 'environmental', 'financial'];
   const decayStates = ['fresh', 'composting', 'inert'];
-  
+
   // Dynamically extract unique source types from the matter data
   const sourceTypes = $derived(
     Array.from(new Set($matter.map(m => m.source_type)))
@@ -24,12 +30,83 @@
       .sort()
   );
 
-  function handleSearch() {
+  // Heuristics for detecting semantic queries
+  function isSemanticQuery(query: string): boolean {
+    if (!query || query.length < 3) return false;
+    const trimmed = query.trim().toLowerCase();
+
+    // Question words suggest semantic search
+    const questionWords = /^(what|how|why|when|where|who|which|tell|show|find|describe|similar|like|about|remember|times|moments|feelings?|felt)/i;
+    if (questionWords.test(trimmed)) return true;
+
+    // Special search operators suggest keyword search
+    const hasSpecialOps = /["|*+?:@#]/;
+    if (hasSpecialOps.test(query)) return false;
+
+    // Multi-word phrases (4+ words) suggest semantic
+    const wordCount = trimmed.split(/\s+/).length;
+    if (wordCount >= 4) return true;
+
+    // Short queries default to keyword
+    return false;
+  }
+
+  async function handleSearch() {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      onFilterChange({ ...filters, search: searchValue || undefined });
+    debounceTimer = setTimeout(async () => {
+      if (!searchValue.trim()) {
+        lastSearchWasSemantic = false;
+        onFilterChange({ ...filters, search: undefined });
+        return;
+      }
+
+      const useSemantic =
+        searchMode === 'semantic' ||
+        (searchMode === 'auto' && isSemanticQuery(searchValue));
+
+      if (useSemantic && onSemanticResults) {
+        // Use semantic search
+        isSearching = true;
+        lastSearchWasSemantic = true;
+        try {
+          const results = await api.semanticSearch(searchValue, {
+            limit: 50,
+            layer: filters.layer
+          });
+          onSemanticResults(results.results);
+        } catch (e) {
+          // Fallback to keyword search on error
+          lastSearchWasSemantic = false;
+          onFilterChange({ ...filters, search: searchValue });
+        } finally {
+          isSearching = false;
+        }
+      } else {
+        // Use keyword search
+        lastSearchWasSemantic = false;
+        onFilterChange({ ...filters, search: searchValue });
+      }
     }, 300);
   }
+
+  function cycleSearchMode() {
+    if (searchMode === 'auto') searchMode = 'keyword';
+    else if (searchMode === 'keyword') searchMode = 'semantic';
+    else searchMode = 'auto';
+    // Re-trigger search with new mode
+    if (searchValue.trim()) handleSearch();
+  }
+
+  const searchModeLabel = $derived(
+    searchMode === 'auto' ? 'A' :
+    searchMode === 'keyword' ? 'K' : 'S'
+  );
+
+  const searchModeTooltip = $derived(
+    searchMode === 'auto' ? 'Auto-detect (question = semantic, short = keyword)' :
+    searchMode === 'keyword' ? 'Keyword search (exact matches)' :
+    'Semantic search (find by meaning)'
+  );
 
   function handleLayerChange(layer: string) {
     onFilterChange({
@@ -76,15 +153,31 @@
 
 <div class="filter-bar">
   <div class="filter-row">
-    <!-- Search -->
-    <div class="search-field">
-      <span class="search-icon">⌕</span>
+    <!-- Search with unified semantic/keyword mode -->
+    <div class="search-field" class:semantic-active={lastSearchWasSemantic}>
+      <span class="search-icon">
+        {#if isSearching}
+          <span class="loading-dot"></span>
+        {:else}
+          ⌕
+        {/if}
+      </span>
       <input
         type="text"
-        placeholder="Search content..."
+        placeholder={searchMode === 'semantic' ? 'Ask a question...' : 'Search content...'}
         bind:value={searchValue}
         oninput={handleSearch}
       />
+      <button
+        class="search-mode-toggle"
+        onclick={cycleSearchMode}
+        title={searchModeTooltip}
+      >
+        {searchModeLabel}
+      </button>
+      {#if lastSearchWasSemantic}
+        <span class="semantic-badge">semantic</span>
+      {/if}
     </div>
 
     <!-- Quick layer filters -->
@@ -241,7 +334,7 @@
     position: relative;
     flex: 1;
     min-width: 200px;
-    max-width: 300px;
+    max-width: 350px;
   }
 
   .search-icon {
@@ -255,7 +348,7 @@
 
   .search-field input {
     width: 100%;
-    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-8);
+    padding: var(--space-2) var(--space-10) var(--space-2) var(--space-8);
     background: var(--surface-1);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
@@ -266,6 +359,60 @@
   .search-field input:focus {
     outline: none;
     border-color: var(--glow-cyan);
+  }
+
+  .search-field.semantic-active input {
+    border-color: var(--glow-violet);
+  }
+
+  .search-mode-toggle {
+    position: absolute;
+    right: var(--space-2);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: var(--space-1) var(--space-2);
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .search-mode-toggle:hover {
+    background: var(--surface-3);
+    color: var(--text-primary);
+  }
+
+  .semantic-badge {
+    position: absolute;
+    right: var(--space-10);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 2px 6px;
+    background: var(--glow-violet);
+    color: var(--void-0);
+    font-size: 9px;
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .loading-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--glow-cyan);
+    border-radius: 50%;
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
   }
 
   .layer-filters {
