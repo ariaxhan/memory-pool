@@ -17,6 +17,7 @@ export interface MemoryMatter {
   toxicity: number;
   nutrient_density: number;
   decay_state: string;
+  name: string;  // LLM-generated evocative name
   pool_reaction: string;
   linked_matter: string;
   textMetrics?: TextMetrics; // Computed text analysis metrics

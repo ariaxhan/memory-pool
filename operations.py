@@ -29,7 +29,7 @@ def ensure_data_files():
         df = pd.DataFrame(columns=[
             'id', 'timestamp_actual', 'timestamp_confidence', 'source_type',
             'source_date', 'raw', 'layers', 'tags', 'toxicity', 'nutrient_density',
-            'decay_state', 'pool_reaction', 'linked_matter'
+            'decay_state', 'name', 'pool_reaction', 'linked_matter'
         ])
         df.to_csv(MEMORY_MATTER_CSV, index=False)
     
@@ -78,17 +78,31 @@ def feed_memory(
     toxicity: int,
     nutrient_density: int,
     decay_state: DecayState = DecayState.FRESH,
+    name: Optional[str] = None,
     pool_reaction: Optional[str] = None,
-    linked_matter: Optional[str] = None
+    linked_matter: Optional[str] = None,
+    auto_name: bool = True
 ) -> MemoryMatter:
     """
     FEED — Add new memory_matter entry.
+
+    Args:
+        auto_name: If True and name is None, generate name via LLM
     """
     ensure_data_files()
-    
+
     # Auto-generate ID
     new_id = get_next_id("mm", MEMORY_MATTER_CSV)
-    
+
+    # Auto-generate name if not provided
+    if name is None and auto_name:
+        try:
+            from llm import generate_matter_name
+            name = generate_matter_name(raw, tags, layers)
+        except Exception as e:
+            print(f"[feed] Name generation failed: {e}")
+            name = None
+
     # Create memory matter object
     memory = MemoryMatter(
         id=new_id,
@@ -102,16 +116,17 @@ def feed_memory(
         toxicity=toxicity,
         nutrient_density=nutrient_density,
         decay_state=decay_state,
+        name=name,
         pool_reaction=pool_reaction,
         linked_matter=linked_matter
     )
-    
+
     # Append to CSV
     df = pd.read_csv(MEMORY_MATTER_CSV)
     new_row = pd.DataFrame([memory.to_dict()])
     df = pd.concat([df, new_row], ignore_index=True)
     df.to_csv(MEMORY_MATTER_CSV, index=False)
-    
+
     return memory
 
 

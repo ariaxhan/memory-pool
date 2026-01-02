@@ -590,5 +590,185 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ entries })
     });
+  },
+
+  // Oracle - 7 Analysis Modes
+  async getOracleStats(): Promise<{
+    patterns: Array<{ tag: string; count: number; people: string[] }>;
+    temporal_gaps: Array<{
+      year: number;
+      month: number;
+      count: number;
+      before_toxicity: number | null;
+      after_toxicity: number | null;
+    }>;
+    monthly_heatmap: Array<{
+      year: number;
+      month: number;
+      count: number;
+      avg_toxicity: number | null;
+      avg_nutrient: number | null;
+    }>;
+    people: Array<{
+      name: string;
+      memory_count: number;
+      date_range?: [string, string];
+      avg_toxicity?: number;
+    }>;
+    high_toxicity_clusters: Array<{ period: string; count: number; patterns: string[] }>;
+    nutrient_compressed: Array<{
+      id: string;
+      preview: string;
+      nutrient: number;
+      toxicity: number;
+      layers: string;
+      date: string;
+    }>;
+  }> {
+    return request('/oracle/stats');
+  },
+
+  async getOracleStatus(): Promise<{ available: boolean; message: string }> {
+    return request('/oracle/status');
+  },
+
+  async oraclePattern(
+    patternTag: string,
+    comparePeople?: boolean
+  ): Promise<{
+    mode: string;
+    pattern_tag: string;
+    entry_count: number;
+    entries: any[];
+    analysis: string;
+    generated_at: string;
+  }> {
+    return request('/oracle/pattern', {
+      method: 'POST',
+      body: JSON.stringify({
+        pattern_tag: patternTag,
+        compare_people: comparePeople || false
+      })
+    });
+  },
+
+  async oracleTemporal(
+    year: number,
+    month: number
+  ): Promise<{
+    mode: string;
+    year: number;
+    month: number;
+    gap_info: {
+      year: number;
+      month: number;
+      count: number;
+      before_toxicity: number | null;
+      after_toxicity: number | null;
+    };
+    before_entries: any[];
+    after_entries: any[];
+    analysis: string;
+    generated_at: string;
+  }> {
+    return request('/oracle/temporal', {
+      method: 'POST',
+      body: JSON.stringify({ year, month })
+    });
+  },
+
+  async oracleEntity(
+    person: string
+  ): Promise<{
+    mode: string;
+    person: string;
+    entry_count: number;
+    date_range: [string | null, string | null];
+    avg_toxicity: number;
+    avg_nutrient: number;
+    entries: any[];
+    analysis: string;
+    generated_at: string;
+  }> {
+    return request('/oracle/entity', {
+      method: 'POST',
+      body: JSON.stringify({ person })
+    });
+  },
+
+  async oracleCompression(
+    patternTag?: string,
+    minToxicity?: number
+  ): Promise<{
+    mode: string;
+    pattern_tag: string | null;
+    min_toxicity: number;
+    entry_count: number;
+    origin_entry: any | null;
+    entries: any[];
+    analysis: string;
+    generated_at: string;
+  }> {
+    return request('/oracle/compression', {
+      method: 'POST',
+      body: JSON.stringify({
+        pattern_tag: patternTag || null,
+        min_toxicity: minToxicity || 4
+      })
+    });
+  },
+
+  async oracleNutrient(
+    memoryId: string
+  ): Promise<{
+    mode: string;
+    memory_id: string;
+    entry: any;
+    related_entries: any[];
+    analysis: string;
+    generated_at: string;
+  }> {
+    return request('/oracle/nutrient', {
+      method: 'POST',
+      body: JSON.stringify({ memory_id: memoryId })
+    });
+  },
+
+  async oracleSynthesis(
+    synthesisId1: string,
+    synthesisId2: string
+  ): Promise<{
+    mode: string;
+    synthesis_1: any;
+    synthesis_2: any;
+    common_memories: any[];
+    analysis: string;
+    generated_at: string;
+  }> {
+    return request('/oracle/synthesis', {
+      method: 'POST',
+      body: JSON.stringify({
+        synthesis_id_1: synthesisId1,
+        synthesis_id_2: synthesisId2
+      })
+    });
+  },
+
+  async oracleBehavioral(
+    decisionKeyword?: string
+  ): Promise<{
+    mode: string;
+    decision_keyword: string | null;
+    decision_entries: any[];
+    outcome_entries: any[];
+    analysis: string;
+    generated_at: string;
+  }> {
+    return request('/oracle/behavioral', {
+      method: 'POST',
+      body: JSON.stringify({
+        decision_keyword: decisionKeyword || null
+      })
+    });
   }
 };

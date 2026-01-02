@@ -61,6 +61,10 @@
       <!-- Edit mode -->
       <div class="edit-form">
         <div class="field">
+          <label>Name</label>
+          <input type="text" bind:value={editData.name} placeholder="evocative name" />
+        </div>
+        <div class="field">
           <label>Content</label>
           <textarea bind:value={editData.raw} rows="4"></textarea>
         </div>
@@ -91,6 +95,12 @@
       </div>
     {:else}
       <!-- View mode -->
+      {#if item.name}
+        <section class="name-section">
+          <h2 class="matter-name">{item.name}</h2>
+        </section>
+      {/if}
+
       <section class="content-section">
         <p class="raw-content">{item.raw}</p>
       </section>
@@ -282,6 +292,18 @@
     letter-spacing: var(--tracking-wide);
     color: var(--text-muted);
     margin-bottom: var(--space-2);
+  }
+
+  .name-section {
+    margin-bottom: var(--space-2);
+  }
+
+  .matter-name {
+    font-size: var(--text-lg);
+    font-weight: 500;
+    color: var(--glow-amber);
+    font-style: italic;
+    margin: 0;
   }
 
   .content-section .raw-content {

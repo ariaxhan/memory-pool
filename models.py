@@ -53,6 +53,7 @@ class MemoryMatter:
     toxicity: int  # 0-5
     nutrient_density: int  # 0-5
     decay_state: DecayState
+    name: Optional[str] = None  # LLM-generated evocative name
     pool_reaction: Optional[str] = None
     linked_matter: Optional[str] = None  # comma-separated ids
     
@@ -90,6 +91,7 @@ class MemoryMatter:
             'toxicity': self.toxicity,
             'nutrient_density': self.nutrient_density,
             'decay_state': self.decay_state.value,
+            'name': self.name or '',
             'pool_reaction': self.pool_reaction or '',
             'linked_matter': self.linked_matter or ''
         }
@@ -109,8 +111,9 @@ class MemoryMatter:
             toxicity=int(data['toxicity']),
             nutrient_density=int(data['nutrient_density']),
             decay_state=data['decay_state'],
-            pool_reaction=data['pool_reaction'] if data['pool_reaction'] else None,
-            linked_matter=data['linked_matter'] if data['linked_matter'] else None
+            name=data.get('name') if data.get('name') else None,
+            pool_reaction=data['pool_reaction'] if data.get('pool_reaction') else None,
+            linked_matter=data['linked_matter'] if data.get('linked_matter') else None
         )
 
 

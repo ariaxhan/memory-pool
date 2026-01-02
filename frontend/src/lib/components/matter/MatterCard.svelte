@@ -46,6 +46,10 @@
     <span class="matter-date mono muted">{formatRelativeDate(item.timestamp_actual)}</span>
   </div>
 
+  {#if item.name}
+    <h3 class="matter-name">{item.name}</h3>
+  {/if}
+
   <p class="matter-raw">{truncate(item.raw, 150)}</p>
 
   <div class="card-footer">
@@ -176,6 +180,14 @@
   .matter-date {
     font-size: var(--text-xs);
     margin-left: auto;
+  }
+
+  .matter-name {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--glow-amber);
+    margin: var(--space-1) 0;
+    font-style: italic;
   }
 
   .matter-raw {

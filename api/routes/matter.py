@@ -30,6 +30,7 @@ class MatterCreate(BaseModel):
     toxicity: int
     nutrient_density: int
     decay_state: str = "fresh"
+    name: Optional[str] = None  # LLM-generated if not provided
     pool_reaction: Optional[str] = None
     linked_matter: Optional[str] = None
 
@@ -44,6 +45,7 @@ class MatterUpdate(BaseModel):
     toxicity: Optional[int] = None
     nutrient_density: Optional[int] = None
     decay_state: Optional[str] = None
+    name: Optional[str] = None
     pool_reaction: Optional[str] = None
     linked_matter: Optional[str] = None
 
@@ -149,8 +151,10 @@ async def create_matter(matter: MatterCreate, background_tasks: BackgroundTasks)
             toxicity=matter.toxicity,
             nutrient_density=matter.nutrient_density,
             decay_state=matter.decay_state,
+            name=matter.name,
             pool_reaction=matter.pool_reaction,
-            linked_matter=matter.linked_matter
+            linked_matter=matter.linked_matter,
+            auto_name=matter.name is None  # Auto-generate if not provided
         )
         # Trigger profile updates for mentioned people in background
         background_tasks.add_task(check_and_update_profiles, matter.raw)
@@ -191,8 +195,10 @@ async def import_matter(data: MatterImport):
                 toxicity=int(row.get('toxicity', 0)),
                 nutrient_density=int(row.get('nutrient_density', 0)),
                 decay_state=row.get('decay_state', 'fresh'),
+                name=row.get('name'),
                 pool_reaction=row.get('pool_reaction'),
-                linked_matter=row.get('linked_matter')
+                linked_matter=row.get('linked_matter'),
+                auto_name=not row.get('name')  # Auto-generate if no name provided
             )
             imported.append(result.to_dict())
         except Exception as e:

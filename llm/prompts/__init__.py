@@ -25,6 +25,10 @@ from llm.prompts.chat import (
     GUIDED_PROMPTS,
     build_chat_context,
 )
+from llm.prompts.naming import (
+    MATTER_NAMER,
+    naming_prompt,
+)
 
 __all__ = [
     # System prompts
@@ -32,6 +36,7 @@ __all__ = [
     "BACTERIA",
     "CHAT_COMPANION",
     "DISTRESS_ANALYST",
+    "MATTER_NAMER",
     # Synthesis
     "synthesis_prompt",
     "healing_pathway_prompt",
@@ -46,4 +51,6 @@ __all__ = [
     # Chat
     "GUIDED_PROMPTS",
     "build_chat_context",
+    # Naming
+    "naming_prompt",
 ]
