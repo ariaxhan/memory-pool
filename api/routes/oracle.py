@@ -222,7 +222,7 @@ def get_high_toxicity_clusters() -> List[Dict]:
     if df.empty:
         return []
 
-    high_tox = df[df['toxicity'] >= 4]
+    high_tox = df[df['toxicity'] >= 4].copy()
     high_tox['date_parsed'] = pd.to_datetime(high_tox['timestamp_actual'], errors='coerce')
     high_tox = high_tox.dropna(subset=['date_parsed'])
     high_tox['period'] = high_tox['date_parsed'].dt.to_period('M')

@@ -190,6 +190,33 @@ export async function exportCSV(jobId: string): Promise<void> {
   }
 }
 
+export interface SaveResult {
+  success: boolean;
+  savedCount: number;
+  savedIds: string[];
+  errors: Array<{ index: number; filename: string; error: string }>;
+}
+
+export async function saveToPool(jobId: string): Promise<SaveResult | null> {
+  visionLoading.set(true);
+  visionError.set(null);
+
+  try {
+    const result = await api.saveVisionToPool(jobId);
+    return {
+      success: result.success,
+      savedCount: result.saved_count,
+      savedIds: result.saved_ids,
+      errors: result.errors
+    };
+  } catch (e) {
+    visionError.set(e instanceof Error ? e.message : 'Save to pool failed');
+    return null;
+  } finally {
+    visionLoading.set(false);
+  }
+}
+
 export async function fetchAllJobs(): Promise<void> {
   try {
     const result = await api.getVisionJobs();

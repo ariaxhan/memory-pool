@@ -501,6 +501,18 @@ export const api = {
     });
   },
 
+  async saveVisionToPool(jobId: string): Promise<{
+    success: boolean;
+    saved_count: number;
+    saved_ids: string[];
+    errors: Array<{ index: number; filename: string; error: string }>;
+    job_id: string;
+  }> {
+    return request(`/vision/save/${jobId}`, {
+      method: 'POST'
+    });
+  },
+
   // Spotify Integration
   async getSpotifyStatus(): Promise<{
     connected: boolean;

@@ -15,16 +15,19 @@
     uploadImages,
     fetchCapabilities,
     runBatchSynthesis,
-    exportCSV,
+    saveToPool,
     resetVision,
-    stopPolling
+    stopPolling,
+    type SaveResult
   } from '$lib/stores/vision';
 
-  type Step = 'upload' | 'processing' | 'review' | 'synthesis';
+  type Step = 'upload' | 'processing' | 'review' | 'done';
 
   let step = $state<Step>('upload');
   let selectedFiles = $state<File[]>([]);
   let synthesizing = $state(false);
+  let saving = $state(false);
+  let saveResult = $state<SaveResult | null>(null);
 
   onMount(() => {
     fetchCapabilities();
@@ -60,17 +63,25 @@
     synthesizing = true;
     await runBatchSynthesis($currentJob.id);
     synthesizing = false;
-    step = 'synthesis';
   }
 
-  async function handleExport() {
+  async function handleSaveToPool() {
     if (!$currentJob) return;
-    await exportCSV($currentJob.id);
+
+    saving = true;
+    const result = await saveToPool($currentJob.id);
+    saving = false;
+
+    if (result) {
+      saveResult = result;
+      step = 'done';
+    }
   }
 
   function handleReset() {
     resetVision();
     selectedFiles = [];
+    saveResult = null;
     step = 'upload';
   }
 
@@ -132,7 +143,7 @@
     <button
       class="step"
       class:active={step === 'processing'}
-      class:completed={step === 'review' || step === 'synthesis'}
+      class:completed={step === 'review' || step === 'done'}
       onclick={() => null}
       type="button"
       disabled
@@ -140,11 +151,11 @@
       <span class="step-num">2</span>
       <span class="step-label">Process</span>
     </button>
-    <div class="step-line" class:active={step === 'review' || step === 'synthesis'}></div>
+    <div class="step-line" class:active={step === 'review' || step === 'done'}></div>
     <button
       class="step"
       class:active={step === 'review'}
-      class:completed={step === 'synthesis'}
+      class:completed={step === 'done'}
       onclick={() => $isComplete ? goToStep('review') : null}
       type="button"
       disabled={!$isComplete}
@@ -152,16 +163,16 @@
       <span class="step-num">3</span>
       <span class="step-label">Review</span>
     </button>
-    <div class="step-line" class:active={step === 'synthesis'}></div>
+    <div class="step-line" class:active={step === 'done'}></div>
     <button
       class="step"
-      class:active={step === 'synthesis'}
-      onclick={() => $hasSynthesis ? goToStep('synthesis') : null}
+      class:active={step === 'done'}
+      onclick={() => null}
       type="button"
-      disabled={!$hasSynthesis}
+      disabled={!saveResult}
     >
       <span class="step-num">4</span>
-      <span class="step-label">Synthesis</span>
+      <span class="step-label">Done</span>
     </button>
   </div>
 
@@ -212,25 +223,36 @@
             </p>
           </div>
 
+          {#if $hasSynthesis && $currentJob.batch_synthesis}
+            <BatchSynthesisReport synthesis={$currentJob.batch_synthesis} />
+          {/if}
+
           <div class="action-bar">
+            {#if !$hasSynthesis}
+              <button
+                class="synthesis-btn secondary"
+                onclick={handleRunSynthesis}
+                disabled={synthesizing}
+                type="button"
+              >
+                {#if synthesizing}
+                  Generating Synthesis...
+                {:else}
+                  Generate Synthesis (optional)
+                {/if}
+              </button>
+            {/if}
             <button
-              class="synthesis-btn"
-              onclick={handleRunSynthesis}
-              disabled={synthesizing}
+              class="save-btn"
+              onclick={handleSaveToPool}
+              disabled={saving || $currentJob.results.length === 0}
               type="button"
             >
-              {#if synthesizing}
-                Generating Synthesis...
+              {#if saving}
+                Saving to Pool...
               {:else}
-                Generate Batch Synthesis
+                Save to Pool ({$currentJob.results.length} entries)
               {/if}
-            </button>
-            <button
-              class="export-btn"
-              onclick={handleExport}
-              type="button"
-            >
-              Export CSV
             </button>
           </div>
 
@@ -242,38 +264,41 @@
         {/if}
       </div>
 
-    {:else if step === 'synthesis'}
-      <div class="synthesis-step">
-        {#if $currentJob?.batch_synthesis}
-          <BatchSynthesisReport synthesis={$currentJob.batch_synthesis} />
+    {:else if step === 'done'}
+      <div class="done-section">
+        <div class="success-icon">+</div>
+        <h2>Images Saved to Pool</h2>
 
-          <div class="action-bar final-actions">
-            <button
-              class="back-btn"
-              onclick={() => goToStep('review')}
-              type="button"
-            >
-              Back to Results
-            </button>
-            <button
-              class="export-btn"
-              onclick={handleExport}
-              type="button"
-            >
-              Export CSV for Import
-            </button>
-          </div>
+        {#if saveResult}
+          {#if saveResult.savedIds.length > 0}
+            <div class="saved-summary">
+              <p>Created {saveResult.savedCount} memory entries:</p>
+              <div class="saved-ids">
+                {#each saveResult.savedIds as id}
+                  <span class="saved-id">{id}</span>
+                {/each}
+              </div>
+            </div>
+          {/if}
 
-          <div class="import-instructions">
-            <h4>Next Steps</h4>
-            <ol>
-              <li>Click "Export CSV for Import" to download the processed images as memory matter</li>
-              <li>Go to the <a href="/import">Import page</a></li>
-              <li>Upload the exported CSV file</li>
-              <li>Review and import into your memory pool</li>
-            </ol>
-          </div>
+          {#if saveResult.errors.length > 0}
+            <div class="save-errors">
+              <p>Failed to save {saveResult.errors.length} images:</p>
+              {#each saveResult.errors as err}
+                <div class="save-error">{err.filename}: {err.error}</div>
+              {/each}
+            </div>
+          {/if}
         {/if}
+
+        <div class="done-actions">
+          <button class="btn-primary" onclick={handleReset} type="button">
+            Process More Images
+          </button>
+          <a href="/matter" class="btn-secondary">
+            View Matter
+          </a>
+        </div>
       </div>
     {/if}
   </div>
@@ -469,7 +494,7 @@
   }
 
   .process-btn,
-  .synthesis-btn {
+  .save-btn {
     padding: var(--space-3) var(--space-6);
     background: var(--glow-cyan);
     border: none;
@@ -482,33 +507,72 @@
   }
 
   .process-btn:hover:not(:disabled),
-  .synthesis-btn:hover:not(:disabled) {
+  .save-btn:hover:not(:disabled) {
     background: var(--glow-teal);
     box-shadow: var(--shadow-glow-sm) var(--glow-teal);
   }
 
   .process-btn:disabled,
-  .synthesis-btn:disabled {
+  .save-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
 
-  .export-btn,
-  .back-btn {
+  .synthesis-btn {
     padding: var(--space-2) var(--space-4);
     background: var(--surface-2);
     border: 1px solid var(--border-visible);
     border-radius: var(--radius-md);
-    color: var(--text-primary);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
     cursor: pointer;
     transition: all var(--duration-fast) var(--ease-water);
   }
 
-  .export-btn:hover,
-  .back-btn:hover {
+  .synthesis-btn:hover:not(:disabled) {
     background: var(--surface-3);
-    border-color: var(--glow-cyan);
+    border-color: var(--glow-violet);
+    color: var(--glow-violet);
+  }
+
+  .synthesis-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: var(--space-3) var(--space-6);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-primary {
+    background: var(--glow-cyan);
+    border: 1px solid var(--glow-cyan);
+    color: var(--void-0);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+
+  .btn-secondary {
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+  }
+
+  .btn-secondary:hover {
+    background: var(--surface-2);
+    color: var(--text-primary);
   }
 
   .review-step {
@@ -547,49 +611,84 @@
     gap: var(--space-4);
   }
 
-  .synthesis-step {
+  .done-section {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    padding: var(--space-12);
     gap: var(--space-6);
+    text-align: center;
   }
 
-  .final-actions {
-    justify-content: flex-end;
+  .success-icon {
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--glow-teal);
+    border-radius: 50%;
+    font-size: var(--text-2xl);
+    color: var(--void-0);
   }
 
-  .import-instructions {
-    padding: var(--space-4);
-    background: var(--surface-0);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-  }
-
-  .import-instructions h4 {
-    font-size: var(--text-sm);
-    color: var(--text-primary);
-    margin: 0 0 var(--space-3) 0;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-wide);
-  }
-
-  .import-instructions ol {
+  .done-section h2 {
     margin: 0;
-    padding-left: var(--space-5);
+    font-size: var(--text-xl);
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .saved-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .saved-summary p {
+    margin: 0;
     color: var(--text-secondary);
-    font-size: var(--text-sm);
   }
 
-  .import-instructions li {
-    margin-bottom: var(--space-2);
+  .saved-ids {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    justify-content: center;
   }
 
-  .import-instructions a {
+  .saved-id {
+    padding: var(--space-1) var(--space-2);
+    background: var(--surface-1);
+    border: 1px solid var(--glow-cyan);
+    border-radius: var(--radius-sm);
     color: var(--glow-cyan);
-    text-decoration: none;
+    font-family: monospace;
+    font-size: var(--text-xs);
   }
 
-  .import-instructions a:hover {
-    text-decoration: underline;
+  .save-errors {
+    padding: var(--space-4);
+    background: rgba(244, 114, 94, 0.1);
+    border: 1px solid var(--glow-coral);
+    border-radius: var(--radius-md);
+    text-align: left;
+  }
+
+  .save-errors p {
+    margin: 0 0 var(--space-2) 0;
+    color: var(--glow-coral);
+  }
+
+  .save-error {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+  }
+
+  .done-actions {
+    display: flex;
+    gap: var(--space-4);
   }
 
   @media (max-width: 768px) {

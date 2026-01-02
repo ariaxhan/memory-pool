@@ -12,6 +12,8 @@ from typing import List, Dict
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, BackgroundTasks
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from datetime import date
 import io
 import sys
 
@@ -35,6 +37,13 @@ from vision_jobs import (
     export_job_csv
 )
 from llm.vision import vision
+from operations import feed_memory
+from models import TimestampConfidence, DecayState
+
+
+class VisionSaveRequest(BaseModel):
+    """Request to save vision results as memory matter."""
+    job_id: str
 
 router = APIRouter()
 
@@ -262,4 +271,109 @@ async def delete_job(job_id: str) -> Dict:
     return {
         "success": True,
         "message": f"Job {job_id} deleted"
+    }
+
+
+@router.post("/save/{job_id}")
+async def save_to_pool(job_id: str) -> Dict:
+    """
+    Save vision job results directly as memory matter.
+
+    Converts each processed image into a memory entry
+    and saves to the pool.
+    """
+    job = get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+
+    if job.status != "complete":
+        raise HTTPException(
+            status_code=400,
+            detail=f"Job must be complete before saving. Current status: {job.status}"
+        )
+
+    if not job.results:
+        raise HTTPException(
+            status_code=400,
+            detail="No results to save"
+        )
+
+    saved_ids = []
+    errors = []
+
+    for i, result in enumerate(job.results):
+        try:
+            # Parse timestamp confidence
+            confidence_str = result.get("timestamp_confidence", "exact")
+            try:
+                confidence = TimestampConfidence(confidence_str)
+            except ValueError:
+                confidence = TimestampConfidence.EXACT
+
+            # Parse decay state
+            decay_str = result.get("decay_state", "fresh")
+            try:
+                decay = DecayState(decay_str)
+            except ValueError:
+                decay = DecayState.FRESH
+
+            # Parse date
+            timestamp_str = result.get("timestamp_actual", "")
+            try:
+                timestamp = date.fromisoformat(timestamp_str)
+            except ValueError:
+                timestamp = date.today()
+
+            # Build the raw content - description is the main content
+            description = result.get("description", "")
+            synthesis = result.get("synthesis", "")
+            filename = result.get("filename", "")
+            stored_path = result.get("stored_path", "")
+
+            # Combine description and synthesis for richer memory
+            raw_parts = []
+            if description:
+                raw_parts.append(description)
+            if synthesis:
+                raw_parts.append(f"\n\nVisual synthesis: {synthesis}")
+
+            raw = "\n".join(raw_parts) if raw_parts else f"Image: {filename}"
+
+            # Clamp values
+            toxicity = min(5, max(0, int(result.get("toxicity", 1))))
+            nutrient = min(5, max(0, int(result.get("nutrient_density", 3))))
+
+            # Get layers - default to self|environmental for images
+            layers = result.get("layers", "self|environmental")
+            if not layers:
+                layers = "self|environmental"
+
+            # Get tags
+            tags = result.get("tags", "")
+
+            # Feed to pool
+            memory = feed_memory(
+                timestamp_actual=timestamp,
+                timestamp_confidence=confidence,
+                source_type="image",
+                raw=raw,
+                layers=layers,
+                tags=tags,
+                toxicity=toxicity,
+                nutrient_density=nutrient,
+                decay_state=decay,
+                pool_reaction=None,
+                linked_matter=stored_path if stored_path else None
+            )
+
+            saved_ids.append(memory.id)
+        except Exception as e:
+            errors.append({"index": i, "filename": result.get("filename", "unknown"), "error": str(e)})
+
+    return {
+        "success": len(errors) == 0,
+        "saved_count": len(saved_ids),
+        "saved_ids": saved_ids,
+        "errors": errors,
+        "job_id": job_id
     }
