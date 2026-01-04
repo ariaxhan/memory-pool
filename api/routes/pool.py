@@ -12,10 +12,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from operations import observe_pool, ensure_data_files
 from llm import ollama
 from llm.prompts.system import (
-    ARIA_ANALYST,
-    ARIA_PATTERN_ANALYST,
-    ARIA_ACTION_ADVISOR,
-    DISTRESS_ANALYST,
+    get_analyst_prompt,
+    get_pattern_analyst_prompt,
+    get_action_advisor_prompt,
+    get_distress_analyst_prompt,
 )
 from llm.prompts.insights import (
     health_insight_prompt,
@@ -185,7 +185,7 @@ def generate_health_insight(stats: dict, state: dict) -> str:
             recent_memories = df_sorted['raw'].tolist()
 
     prompt = health_insight_prompt(recent_memories[:10])
-    return ollama.chat(prompt, system=ARIA_ANALYST, max_tokens=400)
+    return ollama.chat(prompt, system=get_analyst_prompt(), max_tokens=400)
 
 
 def generate_pattern_insight(stats: dict) -> str:
@@ -215,7 +215,7 @@ def generate_pattern_insight(stats: dict) -> str:
         patterns=top_patterns[:5],
         syntheses=None
     )
-    return ollama.chat(prompt, system=ARIA_PATTERN_ANALYST, max_tokens=400)
+    return ollama.chat(prompt, system=get_pattern_analyst_prompt(), max_tokens=400)
 
 
 def generate_action_insight(stats: dict, state: dict) -> str:
@@ -250,7 +250,7 @@ def generate_action_insight(stats: dict, state: dict) -> str:
         high_toxicity=high_toxicity[:3],
         syntheses=recent_syntheses[:3]
     )
-    return ollama.chat(prompt, system=ARIA_ACTION_ADVISOR, max_tokens=450)
+    return ollama.chat(prompt, system=get_action_advisor_prompt(), max_tokens=450)
 
 
 @router.get("/insights")

@@ -70,7 +70,7 @@ COMMANDS = {
     },
     'focus': {
         'description': 'Set context filter for conversation',
-        'usage': '/focus layer:work OR /focus person:dylan OR /focus tag:crisis',
+        'usage': '/focus layer:work OR /focus person:alex OR /focus tag:crisis',
         'args': ['filter'],
     },
     'unfocus': {
@@ -110,7 +110,7 @@ MENTION_PATTERNS = {
     'memory': r'@(?:mm|memory):(\w+)',      # @mm:001 or @memory:mm_001
     'synthesis': r'@(?:so|synthesis):(\w+)',  # @so:001 or @synthesis:so_001
     'layer': r'@layer:(\w+)',                 # @layer:work
-    'person': r'@person:(\w+)',               # @person:dylan
+    'person': r'@person:(\w+)',               # @person:alex
     'tag': r'@tag:([\w-]+)',                  # @tag:crisis
     'toxic': r'@toxic\b',                     # @toxic
     'growth': r'@growth\b',                   # @growth
@@ -226,7 +226,7 @@ def format_help() -> str:
     lines.append("  @mm:001 or @memory:mm_001 - Attach specific memory")
     lines.append("  @so:001 or @synthesis:so_001 - Attach synthesis")
     lines.append("  @layer:work - Filter by layer")
-    lines.append("  @person:dylan - Filter by person")
+    lines.append("  @person:alex - Filter by person")
     lines.append("  @tag:crisis - Filter by tag")
     lines.append("  @toxic - Include high-toxicity memories")
     lines.append("  @growth - Include high-nutrient memories")

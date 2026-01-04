@@ -1,44 +1,53 @@
-# Synthesis Pool — Personal Data Archaeology System
+# Synthesis Pool
 
-A living memory substrate that metabolizes raw inputs (journals, recall, artifacts) into usable outputs (patterns, insights, resolutions).
+A personal memory archaeology system that helps you process, understand, and transform your life experiences. Everything runs locally - your data never leaves your machine.
 
-## Overview
+## What It Does
 
-The **Synthesis Pool** is a metaphorical data infrastructure for processing life data. It treats memories and experiences as "matter" that can be fed into a pool, where they undergo synthesis to produce insights, patterns, and resolutions.
+Synthesis Pool treats your memories and journal entries as "memory matter" that can be analyzed, connected, and synthesized into insights. It uses a local AI (Ollama) to help you discover patterns across your experiences.
 
-### Core Metaphor
+**Key Features:**
+- Store and analyze memories with emotional metadata (toxicity, nutrient density)
+- Chat with your memories using local AI
+- Discover recurring patterns across your experiences
+- Synthesize multiple memories into actionable insights
+- Privacy first - everything runs locally, no cloud, no tracking
 
-- **Memory Matter**: Raw inputs (journal entries, recalled memories, artifacts)
-- **Pool**: The processing substrate that metabolizes inputs
-- **Synthesis Outputs**: Distilled insights, patterns, and resolutions
-- **Pool States**: Health snapshots tracking the pool's condition over time
+### The Metaphor
 
-## Installation
+Think of your memories as organic material in a biological pool. Some are toxic (painful experiences), others are nutrient-rich (growth moments). The pool processes this matter, and you can harvest synthesized insights - medicine for healing, material for building, fuel for motivation, or toxins to process carefully.
 
-The Synthesis Pool has two interfaces: a **CLI tool** (terminal-based) and a **Web App** (browser-based). You can use either or both.
+## Quick Start
+
+**New to coding?** See [SETUP_GUIDE.md](./SETUP_GUIDE.md) for step-by-step instructions with AI prompts you can use.
 
 ### Prerequisites
 
 - Python 3.11+
-- Node.js 18+ and npm (only needed for web app)
+- Node.js 18+ and npm
+- Ollama (for local AI - https://ollama.ai)
 
 ### Setup
 
 ```bash
-# 1. Create and activate virtual environment
+# 1. Install and start Ollama
+# Download from https://ollama.ai, then:
+ollama pull llama3.2
+ollama serve  # Keep this running in a terminal
+
+# 2. Create and activate virtual environment
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
-# 2. Install Python dependencies
+# 3. Install Python dependencies
 pip install -r requirements.txt
+cd api && pip install -r requirements.txt && cd ..
 
-# 3. Initialize data directory (creates CSV files)
+# 4. Install frontend dependencies
+cd frontend && npm install && cd ..
+
+# 5. Initialize data directory
 python pool.py observe
-
-# 4. (Optional) If using web app, install API and frontend dependencies
-cd api && pip install -r requirements.txt
-cd ../frontend && npm install
-cd ..
 ```
 
 ## Quick Start
@@ -415,16 +424,24 @@ python pool.py viz all
 - **Visualization**: Interactive Plotly charts for pattern discovery
 - **CLI-first**: Quick, scriptable, composable
 
-## Future Enhancements
+## Getting Help
 
-- Interactive TUI for feeding memories (using `rich`/`textual`)
-- Export to Obsidian-compatible markdown
-- JSON export alongside CSV
-- Pool "mood" indicator based on recent ratios
-- Automated pattern detection
-- Timeline gap detection and prompts
+- **In the app**: Click on **Handbook** in the navigation for detailed guides
+- **Setup issues**: See [SETUP_GUIDE.md](./SETUP_GUIDE.md) for AI-assisted troubleshooting
+- **Bug reports**: Open an issue on GitHub
+
+## Contributing
+
+Contributions are welcome! This is a personal project turned open source, so:
+- Keep it privacy-focused (no telemetry, no cloud requirements)
+- Maintain the metaphor-driven design
+- Test changes locally before submitting
+
+## License
+
+MIT License - Use freely, modify as needed.
 
 ---
 
-**Built for processing one year of life data (December 2024 — December 2025)**
+**Privacy note:** Your data stays on your machine. There are no accounts, no cloud sync, and no tracking.
 

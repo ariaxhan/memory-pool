@@ -29,7 +29,7 @@ id,timestamp_actual,timestamp_confidence,source_type,source_date,raw,layers,tags
 
 **Example:**
 ```csv
-mm_001,2024-12-21,exact,journal,2025-12-29,"Dylan says 'you're so lovely' - we got matching mice",self|relational,"dylan,relationship,hope",0,5,fresh,Dylan as idealized object,mm_002
+mm_001,2024-12-21,exact,journal,2025-12-29,"Had a wonderful conversation with a friend about our shared interests",self|relational,"friendship,connection,joy",0,5,fresh,Meaningful connection moment,mm_002
 ```
 
 ### synthesis_outputs.csv

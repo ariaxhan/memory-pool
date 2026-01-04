@@ -3,10 +3,15 @@ Prompt templates for all LLM operations.
 """
 
 from llm.prompts.system import (
-    ARIA_ANALYST,
+    ANALYST,
     BACTERIA,
     CHAT_COMPANION,
     DISTRESS_ANALYST,
+    get_analyst_prompt,
+    get_pattern_analyst_prompt,
+    get_action_advisor_prompt,
+    get_distress_analyst_prompt,
+    get_chat_companion_prompt,
 )
 from llm.prompts.synthesis import (
     synthesis_prompt,
@@ -31,12 +36,18 @@ from llm.prompts.naming import (
 )
 
 __all__ = [
-    # System prompts
-    "ARIA_ANALYST",
+    # System prompts (raw templates)
+    "ANALYST",
     "BACTERIA",
     "CHAT_COMPANION",
     "DISTRESS_ANALYST",
     "MATTER_NAMER",
+    # System prompts (formatted with user name)
+    "get_analyst_prompt",
+    "get_pattern_analyst_prompt",
+    "get_action_advisor_prompt",
+    "get_distress_analyst_prompt",
+    "get_chat_companion_prompt",
     # Synthesis
     "synthesis_prompt",
     "healing_pathway_prompt",

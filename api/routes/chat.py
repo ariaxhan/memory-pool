@@ -4,7 +4,7 @@ Chat routes - conversational interface with memory context.
 Supports:
 - Smart context injection (LLM analyzes message to find relevant memories)
 - Slash commands (/help, /search, /memory, etc.)
-- @ mentions (@person:dylan, @layer:work, @toxic, etc.)
+- @ mentions (@person:name, @layer:work, @toxic, etc.)
 - Persistent focus filters for conversations
 """
 from fastapi import APIRouter, HTTPException
@@ -336,7 +336,7 @@ def handle_command(command: str, args: List[str], session_id: str) -> Dict:
         focus_str = ' '.join(args)
         parts = focus_str.split(':')
         if len(parts) != 2:
-            return {'response': 'Usage: /focus layer:work OR /focus person:dylan', 'type': 'error'}
+            return {'response': 'Usage: /focus layer:work OR /focus person:name', 'type': 'error'}
 
         focus_type, focus_value = parts[0].lower(), parts[1]
         focus = {}

@@ -15,6 +15,11 @@
     }>;
   }
 
+  // User configuration state
+  let userName = $state('');
+  let userNameInput = $state('');
+  let savingUserName = $state(false);
+
   let peopleDetails = $state<PersonDetail[]>([]);
   let aliases = $state<Record<string, string>>({});
   let profiles = $state<Record<string, any>>({});
@@ -35,8 +40,39 @@
   let undoTimeoutId: number | null = null;
 
   onMount(async () => {
-    await loadPeopleDetails();
+    await Promise.all([loadUserConfig(), loadPeopleDetails()]);
   });
+
+  async function loadUserConfig() {
+    try {
+      const config = await api.getConfig();
+      userName = config.user_name || '';
+      userNameInput = userName;
+    } catch (e) {
+      console.error('Failed to load user config:', e);
+    }
+  }
+
+  async function saveUserName() {
+    if (userNameInput === userName) return;
+    savingUserName = true;
+    error = null;
+    try {
+      const result = await api.setUserName(userNameInput.trim());
+      userName = result.user_name;
+      userNameInput = userName;
+      successMessage = 'Name saved';
+      setTimeout(() => successMessage = null, 3000);
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Failed to save name';
+    } finally {
+      savingUserName = false;
+    }
+  }
+
+  function handleUserNameKeydown(event: KeyboardEvent) {
+    if (event.key === 'Enter') saveUserName();
+  }
 
   async function loadPeopleDetails() {
     loading = true;
@@ -230,17 +266,53 @@
 </svelte:head>
 
 <div class="settings-page">
-  <header class="page-header">
-    <div class="header-content">
-      <h1>People</h1>
-      <p class="subtitle">Manage people referenced in chat with @person:name</p>
+  <!-- Your Settings Section -->
+  <section class="your-settings-section">
+    <header class="section-header">
+      <h1>Settings</h1>
+      <p class="subtitle">Configure your Synthesis Pool experience</p>
+    </header>
+
+    <div class="config-card">
+      <div class="config-row">
+        <div class="config-label">
+          <span class="label-text">Your Name</span>
+          <span class="label-hint">Used in personalized prompts and insights</span>
+        </div>
+        <div class="config-input">
+          <input
+            type="text"
+            bind:value={userNameInput}
+            onkeydown={handleUserNameKeydown}
+            onblur={saveUserName}
+            placeholder="Enter your name..."
+            disabled={savingUserName}
+          />
+          {#if userNameInput !== userName}
+            <button class="save-btn" onclick={saveUserName} disabled={savingUserName}>
+              {savingUserName ? 'Saving...' : 'Save'}
+            </button>
+          {:else if userName}
+            <span class="saved-indicator">Saved</span>
+          {/if}
+        </div>
+      </div>
     </div>
-    <div class="header-actions">
-      <button class="action-btn" onclick={() => showAliasForm = !showAliasForm}>
-        {showAliasForm ? 'Hide Aliases' : 'Manage Aliases'}
-      </button>
-    </div>
-  </header>
+  </section>
+
+  <!-- People Management Section -->
+  <section class="people-section">
+    <header class="section-header">
+      <div class="header-content">
+        <h2>People</h2>
+        <p class="subtitle">Manage people referenced in chat with @person:name</p>
+      </div>
+      <div class="header-actions">
+        <button class="action-btn" onclick={() => showAliasForm = !showAliasForm}>
+          {showAliasForm ? 'Hide Aliases' : 'Manage Aliases'}
+        </button>
+      </div>
+    </header>
 
   {#if error}
     <div class="message error">{error}</div>
@@ -423,6 +495,7 @@
       {/each}
     {/if}
   </div>
+  </section>
 </div>
 
 <style>
@@ -430,6 +503,127 @@
     padding: var(--space-6);
     max-width: 1200px;
     margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  /* Your Settings Section */
+  .your-settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .section-header h1 {
+    font-size: var(--text-2xl);
+    font-weight: 500;
+    color: var(--text-primary);
+    margin: 0;
+  }
+
+  .section-header h2 {
+    font-size: var(--text-xl);
+    font-weight: 500;
+    color: var(--text-primary);
+    margin: 0;
+  }
+
+  .config-card {
+    background: var(--surface-0);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+  }
+
+  .config-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .config-label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .label-text {
+    font-size: var(--text-base);
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .label-hint {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .config-input {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .config-input input {
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: var(--text-sm);
+    min-width: 200px;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .config-input input:focus {
+    outline: none;
+    border-color: var(--glow-cyan);
+  }
+
+  .config-input input::placeholder {
+    color: var(--text-ghost);
+  }
+
+  .save-btn {
+    padding: var(--space-2) var(--space-4);
+    background: var(--glow-cyan);
+    border: none;
+    border-radius: var(--radius-md);
+    color: var(--void-0);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .save-btn:hover:not(:disabled) {
+    background: var(--glow-teal);
+  }
+
+  .save-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .saved-indicator {
+    font-size: var(--text-xs);
+    color: var(--glow-teal);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  /* People Section */
+  .people-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
   }
 
   .page-header {

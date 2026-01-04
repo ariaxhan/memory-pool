@@ -1,6 +1,17 @@
 """
 Prompts for insight generation - health, patterns, actions, and new insight types.
+
+All prompts use {user} placeholder for the configured user name.
 """
+
+
+def get_user_name() -> str:
+    """Get user name for prompt injection."""
+    try:
+        from config import get_prompt_name
+        return get_prompt_name()
+    except ImportError:
+        return "you"
 
 
 def health_insight_prompt(memories: list[str], tags: list[str] = None) -> str:
@@ -14,9 +25,10 @@ def health_insight_prompt(memories: list[str], tags: list[str] = None) -> str:
     Returns:
         User prompt for health insight generation
     """
+    user = get_user_name()
     memories_text = "\n".join([f"- {mem}" for mem in memories[:10]])
 
-    return f"""Aria, I'm looking at what you've been experiencing recently:
+    return f"""{user}, I'm looking at what you've been experiencing recently:
 
 Recent memories:
 {memories_text}
@@ -44,11 +56,12 @@ def pattern_insight_prompt(
     Returns:
         User prompt for pattern insight generation
     """
+    user = get_user_name()
     memories_text = "\n".join([f"- {mem}" for mem in memories[:10]])
     patterns_text = ", ".join(patterns[:5]) if patterns else "none identified yet"
     themes_text = ", ".join(tags[:8]) if tags else "none identified yet"
 
-    return f"""Aria, looking at what you've been experiencing:
+    return f"""{user}, looking at what you've been experiencing:
 
 Sample of your memories:
 {memories_text}
@@ -75,11 +88,12 @@ def action_insight_prompt(
     Returns:
         User prompt for action insight generation
     """
+    user = get_user_name()
     memories_text = "\n".join([f"- {mem}" for mem in memories[:6]])
     toxic_text = "\n".join([f"- {mem}" for mem in (high_toxicity or [])[:3]]) or "None recently"
     syntheses_text = "\n".join([f"- {syn}" for syn in (syntheses or [])[:3]]) or "None yet"
 
-    return f"""Aria, based on what you're actually going through:
+    return f"""{user}, based on what you're actually going through:
 
 Recent experiences:
 {memories_text}
@@ -106,10 +120,11 @@ def distress_prompt(distress_memories: list[str], crisis_tags: list[str] = None)
     Returns:
         User prompt for distress analysis
     """
+    user = get_user_name()
     distress_text = "\n".join([f"- {mem}" for mem in distress_memories[:8]])
     crisis_themes = ", ".join(set(crisis_tags[:10])) if crisis_tags else "none tagged"
 
-    return f"""Aria, looking at your most difficult moments:
+    return f"""{user}, looking at your most difficult moments:
 
 High-distress experiences:
 {distress_text}
@@ -142,6 +157,7 @@ def relationship_dynamics_prompt(
     Returns:
         User prompt for relationship dynamics analysis
     """
+    user = get_user_name()
     memories_text = "\n".join([
         f"- [{m.get('timestamp_actual', 'unknown')}] (tox:{m.get('toxicity', '?')}/nut:{m.get('nutrient_density', '?')}) {m.get('raw', '')}"
         for m in memories[:15]
@@ -151,7 +167,7 @@ def relationship_dynamics_prompt(
     if earliest_date and latest_date:
         time_span = f"Time span: {earliest_date} to {latest_date}"
 
-    return f"""Aria, let's look at your relationship with {person}:
+    return f"""{user}, let's look at your relationship with {person}:
 
 Memories involving {person}:
 {memories_text}
@@ -184,6 +200,7 @@ def cyclical_patterns_prompt(
     Returns:
         User prompt for cyclical pattern analysis
     """
+    user = get_user_name()
     years_text = []
     for year in sorted(memories_by_year.keys()):
         memories = memories_by_year[year]
@@ -192,7 +209,7 @@ def cyclical_patterns_prompt(
 
     all_years = "\n\n".join(years_text) if years_text else "No memories found for this month across years."
 
-    return f"""Aria, let's look at what {month_name} means in your life:
+    return f"""{user}, let's look at what {month_name} means in your life:
 
 Memories from {month_name} across different years:
 
@@ -227,6 +244,7 @@ def layer_imbalance_prompt(
     Returns:
         User prompt for layer imbalance analysis
     """
+    user = get_user_name()
     stats_text = "\n".join([f"- {layer}: {count} memories ({count*100//total_memories}%)"
                            for layer, count in sorted(layer_stats.items(), key=lambda x: -x[1])])
 
@@ -239,7 +257,7 @@ def layer_imbalance_prompt(
 Recent memories sample:
 {chr(10).join([f'- {m}' for m in recent_memories[:5]])}"""
 
-    return f"""Aria, let's look at where your attention and energy are going:
+    return f"""{user}, let's look at where your attention and energy are going:
 
 Life domain distribution ({total_memories} total memories):
 {stats_text}

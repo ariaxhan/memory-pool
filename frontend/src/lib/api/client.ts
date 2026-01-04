@@ -886,5 +886,49 @@ export const api = {
         decision_keyword: decisionKeyword || null
       })
     });
+  },
+
+  // User Configuration
+  async getConfig(): Promise<{
+    user_name: string;
+    relationship_names: string[];
+    setup_complete: boolean;
+    theme: string;
+  }> {
+    return request('/config/');
+  },
+
+  async updateConfig(config: {
+    user_name?: string;
+    relationship_names?: string[];
+  }): Promise<{
+    user_name: string;
+    relationship_names: string[];
+    setup_complete: boolean;
+    theme: string;
+  }> {
+    return request('/config/', {
+      method: 'PUT',
+      body: JSON.stringify(config)
+    });
+  },
+
+  async getUserName(): Promise<{ user_name: string }> {
+    return request('/config/user-name');
+  },
+
+  async setUserName(name: string): Promise<{ user_name: string; success: boolean }> {
+    return request('/config/user-name', {
+      method: 'PUT',
+      body: JSON.stringify({ name })
+    });
+  },
+
+  async getSetupStatus(): Promise<{ setup_complete: boolean }> {
+    return request('/config/setup-status');
+  },
+
+  async completeSetup(): Promise<{ setup_complete: boolean; success: boolean }> {
+    return request('/config/setup-complete', { method: 'POST' });
   }
 };

@@ -113,7 +113,7 @@
               </div>
               <div class="mention-examples">
                 <p class="commands-hint">@ mentions attach context to your message:</p>
-                <code>@person:dylan</code>
+                <code>@person:name</code>
                 <code>@layer:relational</code>
                 <code>@toxic</code>
                 <code>@recent</code>

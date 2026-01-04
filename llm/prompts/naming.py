@@ -17,15 +17,17 @@ Guidelines:
 Examples of good names:
 - "the mice we never kept"
 - "consent as revelation"
-- "andrew from the void"
+- "borrowed light fading"
 - "tenderloin dissolve"
 - "sugar glass promises"
 - "the week of static"
+- "echoes in parking lots"
+- "when the door closed"
 
 Bad examples (too literal):
-- "Journal Entry About Dylan"
-- "Acid Trip December 2024"
-- "Phone Call With Andrew"
+- "Journal Entry About Meeting"
+- "Trip to the Beach"
+- "Phone Call Yesterday"
 
 Respond with ONLY the name, nothing else."""
 

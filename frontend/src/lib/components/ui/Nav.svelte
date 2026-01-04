@@ -3,6 +3,7 @@
 
   const navItems = [
     { path: '/', label: 'Observe', icon: '◉', description: 'Pool state' },
+    { path: '/handbook', label: 'Handbook', icon: '◖', description: 'Learn the system' },
     { path: '/ingest', label: 'Ingest', icon: '◍', description: 'Raw text parsing' },
     { path: '/chat', label: 'Chat', icon: '◌', description: 'Memory companion' },
     { path: '/oracle', label: 'Oracle', icon: '◎', description: 'Deep analysis' },
@@ -16,7 +17,7 @@
     { path: '/vision', label: 'Vision', icon: '▣', description: 'Image synthesis' },
     { path: '/import', label: 'Import', icon: '↓', description: 'Feed data' },
     { path: '/spotify', label: 'Sonic', icon: '♪', description: 'Listening analysis' },
-    { path: '/settings', label: 'Settings', icon: '◧', description: 'People & config' },
+    { path: '/settings', label: 'Settings', icon: '◧', description: 'Configuration' },
   ];
 
   let isCollapsed = $state(false);

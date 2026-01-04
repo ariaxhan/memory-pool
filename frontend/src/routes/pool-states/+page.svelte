@@ -341,7 +341,7 @@
     </div>
   {:else if poolHistory.length === 0}
     <div class="empty-state surface p-8">
-      <div class="empty-icon">📊</div>
+      <div class="empty-icon">◫</div>
       <h3>No Pool States Yet</h3>
       <p>Create your first pool state snapshot to start tracking health over time.</p>
       <button class="btn btn-primary" onclick={triggerObservation}>
@@ -350,9 +350,9 @@
     </div>
   {:else}
     <div class="info-box surface p-4 mb-6">
-      <h3>📖 What are Pool States?</h3>
+      <h3>What are Pool States?</h3>
       <p>
-        Pool states are snapshots of your memory pool's health at specific points in time. 
+        Pool states are snapshots of your memory pool's health at specific points in time.
         Each snapshot analyzes your memories to determine:
       </p>
       <ul>
@@ -363,7 +363,7 @@
         <li><strong>Contamination:</strong> Quality concerns affecting pool health</li>
       </ul>
       <p class="muted mt-4">
-        💡 <strong>Tip:</strong> Create snapshots regularly to track how your pool evolves as you add memories. 
+        <strong>Tip:</strong> Create snapshots regularly to track how your pool evolves as you add memories.
         More temporal diversity enables better ML predictions.
       </p>
     </div>

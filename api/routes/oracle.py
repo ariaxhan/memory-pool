@@ -91,10 +91,17 @@ def get_pattern_stats() -> List[Dict]:
             if pattern not in pattern_data:
                 pattern_data[pattern] = {'count': 0, 'people': set()}
             pattern_data[pattern]['count'] += 1
-            # Extract people from other tags (common names)
+            # Extract people from other tags (using configured relationship names)
+            try:
+                from config import get_relationship_names
+                relationship_names = [n.lower() for n in get_relationship_names()]
+            except ImportError:
+                relationship_names = []
+            # Also include common relationship words
+            family_terms = ['mom', 'dad', 'grandma', 'grandpa', 'sister', 'brother']
+            all_tracked = set(relationship_names + family_terms)
             for tag in other_tags:
-                if tag.lower() in ['dylan', 'andrew', 'miguel', 'paing', 'daniela',
-                                   'samuel', 'will', 'jade', 'ryan', 'mom', 'dad']:
+                if tag.lower() in all_tracked:
                     pattern_data[pattern]['people'].add(tag.lower())
 
     result = []
@@ -368,7 +375,7 @@ async def analyze_temporal(request: TemporalRequest):
     context = build_temporal_context(before_entries, after_entries, gap_info)
 
     # Generate analysis
-    prompt = f"""Investigate this temporal gap in Aria's memory archive.
+    prompt = f"""Investigate this temporal gap in the memory archive.
 
 {context}
 
@@ -414,7 +421,7 @@ async def analyze_entity(request: EntityRequest):
     context = build_entity_context(entries, request.person)
 
     # Generate analysis
-    prompt = f"""Map the trajectory of Aria's relationship with {request.person}.
+    prompt = f"""Map the trajectory of the relationship with {request.person}.
 
 {context}
 
@@ -531,9 +538,9 @@ async def analyze_nutrient(request: NutrientRequest):
 
 Your task:
 1. What else is packed into this insight that wasn't fully articulated?
-2. Ask for 3-5 specific examples from Aria's life that prove this insight
+2. Ask for 3-5 specific examples from the user's life that prove this insight
 3. How does this insight apply to other life domains?
-4. If she fully embodied this insight, what would change?
+4. If this insight was fully embodied, what would change?
 5. Generate one deep expansion prompt to unlock more"""
 
     response = ollama.chat(
@@ -655,7 +662,7 @@ async def analyze_behavioral(request: BehavioralRequest):
     context = build_behavioral_context(decision_entries[:10], outcome_entries[:10])
 
     # Generate prediction
-    prompt = f"""Analyze Aria's decision patterns and predict future behavior.
+    prompt = f"""Analyze the decision patterns in this archive and predict future behavior.
 
 {context}
 

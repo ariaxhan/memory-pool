@@ -2,24 +2,37 @@
   import { onMount } from 'svelte';
   import type { MemoryMatter } from '$lib/stores/matter';
 
-  let { data }: { data: MemoryMatter[] } = $props();
+  let { data, trackedNames = [] }: { data: MemoryMatter[], trackedNames?: string[] } = $props();
 
   let container: HTMLDivElement;
 
-  const COMMON_NAMES = new Set([
-    'dylan', 'andrew', 'daniela', 'paing', 'samuel', 'miguel', 'jade', 'abdiel',
-    'connor', 'ryan', 'alina', 'leo', 'kongook', 'mom', 'dad', 'grandma', 'grandpa'
+  // Common family/relationship terms that are always tracked
+  const FAMILY_TERMS = new Set([
+    'mom', 'dad', 'grandma', 'grandpa', 'sister', 'brother',
+    'aunt', 'uncle', 'cousin', 'partner', 'spouse', 'friend'
   ]);
 
+  // Merge tracked names with family terms
+  function getTrackedNames(): Set<string> {
+    const tracked = new Set<string>(FAMILY_TERMS);
+    trackedNames.forEach(name => {
+      if (name && name.trim()) {
+        tracked.add(name.trim().toLowerCase());
+      }
+    });
+    return tracked;
+  }
+
   // Names that need capitalization check (common words that are also names)
-  const CAPITALIZED_ONLY = new Set(['will']);
+  const CAPITALIZED_ONLY = new Set(['will', 'hope', 'grace', 'faith', 'joy']);
 
   function extractNames(text: string, tags: string): Set<string> {
     const names = new Set<string>();
     const allText = text + ' ' + tags;
     const allTextLower = allText.toLowerCase();
+    const trackedSet = getTrackedNames();
 
-    COMMON_NAMES.forEach(name => {
+    trackedSet.forEach(name => {
       const regex = new RegExp(`\\b${name}\\b`, 'i');
       if (regex.test(allTextLower)) {
         names.add(name);

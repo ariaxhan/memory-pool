@@ -35,24 +35,47 @@
       <p class="muted">Pool state and health monitoring</p>
     </div>
     <div class="header-actions">
-      <button 
-        class="btn btn-primary" 
+      <button
+        class="btn btn-primary"
         on:click={handleCreateSnapshot}
         disabled={$poolLoading}
         title="Create a new pool state snapshot"
       >
-        {$poolLoading ? 'Creating...' : '🔍 Create Snapshot'}
+        {$poolLoading ? 'Creating...' : 'Create Snapshot'}
       </button>
       <a href="/pool-states" class="btn btn-secondary">
-        📊 View History
+        View History
       </a>
     </div>
   </header>
 
   {#if snapshotSuccess}
     <div class="alert alert-success">
-      ✓ Pool state snapshot created successfully
+      Pool state snapshot created successfully
     </div>
+  {/if}
+
+  {#if $poolStats?.matter_count === 0}
+    <section class="welcome-section surface p-6 mb-6">
+      <h2>Welcome to Synthesis Pool</h2>
+      <p>
+        This is your personal memory archaeology system. It helps you process and understand your life experiences
+        by treating memories as "matter" that can be analyzed, synthesized, and transformed.
+      </p>
+      <div class="getting-started">
+        <h3>Getting Started</h3>
+        <ol>
+          <li><strong>Configure your name:</strong> Go to <a href="/settings">Settings</a> to set your name for personalized insights.</li>
+          <li><strong>Add your first memories:</strong> Use <a href="/ingest">Ingest</a> to paste journal entries or raw text.</li>
+          <li><strong>Or import CSV:</strong> Use <a href="/import">Import</a> to upload structured memory data.</li>
+          <li><strong>Chat with your memories:</strong> Once you have data, use <a href="/chat">Chat</a> to explore patterns.</li>
+        </ol>
+      </div>
+      <p class="muted">
+        The pool will analyze your memories for emotional content, patterns, and insights.
+        Over time, you can synthesize recurring themes into actionable understanding.
+      </p>
+    </section>
   {/if}
 
   <div class="observe-grid">
@@ -194,6 +217,59 @@
     text-transform: uppercase;
     color: var(--text-secondary);
     margin-bottom: var(--space-4);
+  }
+
+  .welcome-section {
+    border-left: 3px solid var(--glow-cyan);
+  }
+
+  .welcome-section h2 {
+    font-size: var(--text-xl);
+    margin-bottom: var(--space-4);
+    color: var(--text-primary);
+  }
+
+  .welcome-section p {
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: var(--space-4);
+  }
+
+  .getting-started {
+    background: var(--surface-1);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-4);
+  }
+
+  .getting-started h3 {
+    font-size: var(--text-base);
+    margin-bottom: var(--space-3);
+    color: var(--text-primary);
+  }
+
+  .getting-started ol {
+    margin: 0;
+    padding-left: var(--space-5);
+    color: var(--text-secondary);
+  }
+
+  .getting-started li {
+    margin-bottom: var(--space-2);
+    line-height: 1.5;
+  }
+
+  .getting-started a {
+    color: var(--glow-cyan);
+    text-decoration: none;
+  }
+
+  .getting-started a:hover {
+    text-decoration: underline;
+  }
+
+  .mb-6 {
+    margin-bottom: var(--space-6);
   }
 
   @media (max-width: 900px) {

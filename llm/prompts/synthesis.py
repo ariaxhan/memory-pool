@@ -3,6 +3,15 @@ Prompts for synthesis generation and healing pathways.
 """
 
 
+def get_user_name() -> str:
+    """Get user name for prompt injection."""
+    try:
+        from config import get_prompt_name
+        return get_prompt_name()
+    except ImportError:
+        return "you"
+
+
 def synthesis_prompt(matter_text: str) -> str:
     """
     Build synthesis prompt from formatted memory matter.
@@ -31,9 +40,10 @@ def healing_pathway_prompt(synthesis: dict, source_memories: list[str]) -> str:
     Returns:
         User prompt for healing pathway generation
     """
+    user = get_user_name()
     memories_text = "\n".join([f"- {mem}" for mem in source_memories[:5]])
 
-    return f"""Aria needs help processing this difficult synthesis:
+    return f"""Help process this difficult synthesis:
 
 Synthesis: {synthesis.get('label', 'Unknown')}
 Type: {synthesis.get('type', 'unknown')}
@@ -44,11 +54,11 @@ Concentration: {synthesis.get('concentration', 0)}/5
 Source experiences:
 {memories_text}
 
-What specific steps can she take to metabolize this pain into growth? Consider:
+What specific steps can {user} take to metabolize this pain into growth? Consider:
 - Immediate actions (today/this week)
 - Ongoing practices
 - Conversations to have
 - Boundaries to set
 - Ways to honor what happened while moving forward
 
-Give 3-5 concrete, actionable healing steps. Be specific to HER situation, not generic advice."""
+Give 3-5 concrete, actionable healing steps. Be specific to this situation, not generic advice."""

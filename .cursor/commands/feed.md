@@ -107,13 +107,13 @@ python pool.py feed \
 ```bash
 # First memory
 python pool.py feed --timestamp "2024-12-15" --source journal \
-  --raw "Fight with Dylan" --layers "relational" \
-  --tags "dylan,conflict" --toxicity 4 --nutrient 2
+  --raw "Conflict with a friend" --layers "relational" \
+  --tags "friendship,conflict" --toxicity 4 --nutrient 2
 
 # Second memory (linked to first)
 python pool.py feed --timestamp "2024-12-16" --source journal \
-  --raw "Dylan apologized, we reconciled" --layers "relational" \
-  --tags "dylan,reconciliation" --toxicity 1 --nutrient 5 \
+  --raw "Friend apologized, we reconciled" --layers "relational" \
+  --tags "friendship,reconciliation" --toxicity 1 --nutrient 5 \
   --linked "mm_065"
 ```
 

@@ -136,12 +136,12 @@ python pool.py harvest \
 
 ### Pattern Recognition
 ```
-1. Query matter by tag: "dylan"
+1. Query matter by tag: a specific person's name
 2. Select all entries (shows pattern over time)
 3. Harvest as TOXIN
-4. Label: "Dylan Pattern: Idealization → Disappearance"
+4. Label: "Relationship Pattern: Idealization then Distance"
 5. Description: "Cycle of intense connection followed by sudden absence"
-6. Application: "Recognize pattern early, protect heart, expect disappearance"
+6. Application: "Recognize pattern early, protect heart, set boundaries"
 7. Concentration: 5 (very clear pattern)
 ```
 
