@@ -211,3 +211,4 @@ The synthesis page is now:
 It transforms from "here are your syntheses" to "here's what your syntheses reveal about your patterns".
 
 
+
