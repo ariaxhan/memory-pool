@@ -24,9 +24,12 @@
 				break;
 			case 'Escape':
 				pool.selectedId = null;
+				pool.isOracleActive = false;
+				pool.isFeedActive = false;
+				pool.isStill = false;
 				break;
 			case '?':
-				console.log('Shortcuts: c=currents, r=refresh, ?=help, esc=deselect, arrows=depth');
+				console.log('Shortcuts: /=ask oracle, type=feed, c=currents, r=refresh, esc=close, arrows=depth');
 				break;
 			case 'ArrowUp':
 				e.preventDefault();

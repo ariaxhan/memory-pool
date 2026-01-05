@@ -18,7 +18,9 @@ let _error = $state<string | null>(null);
 
 let _selectedId = $state<string | null>(null);
 let _viewDepth = $state(0); // 0 = surface, 1 = deep
-let _isStill = $state(false); // oracle mode
+let _isStill = $state(false); // stillness detected
+let _isOracleActive = $state(false); // oracle input is open
+let _isFeedActive = $state(false); // feed input is open
 
 // ============ DERIVED VALUES ============
 
@@ -76,6 +78,12 @@ export const pool = {
 	get isStill() {
 		return _isStill;
 	},
+	get isOracleActive() {
+		return _isOracleActive;
+	},
+	get isFeedActive() {
+		return _isFeedActive;
+	},
 
 	// Derived getters
 	get selectedMemory() {
@@ -130,6 +138,12 @@ export const pool = {
 	set isStill(value: boolean) {
 		_isStill = value;
 	},
+	set isOracleActive(value: boolean) {
+		_isOracleActive = value;
+	},
+	set isFeedActive(value: boolean) {
+		_isFeedActive = value;
+	},
 
 	// Actions
 	select(id: string | null) {
@@ -162,5 +176,7 @@ export const pool = {
 		_selectedId = null;
 		_viewDepth = 0;
 		_isStill = false;
+		_isOracleActive = false;
+		_isFeedActive = false;
 	}
 };

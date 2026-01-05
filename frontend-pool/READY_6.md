@@ -2,6 +2,34 @@
 
 Full 3D pool visualization with backend integration is now operational.
 
+## Test Data: Therapeutic Journey
+
+The pool is seeded with a comprehensive 6-month therapeutic narrative:
+
+### Memory Matter (31 entries)
+A coherent story of trauma processing and healing:
+- **Month 1**: Crisis recognition, first therapy session, EMDR introduction
+- **Month 2**: Pattern recognition, relationship insights, family dynamics
+- **Month 3**: The hard middle - things getting worse before better
+- **Month 4**: Integration, boundary-setting victories
+- **Month 5**: Deeper healing, body work, empowerment
+- **Month 6**: Present day - peace, purpose, continued growth
+
+### Synthesis Outputs (13 entries)
+| Type | Count | Examples |
+|------|-------|----------|
+| Medicine | 4 | Grounding Protocol, Box Breathing, Boundary Language Kit |
+| Material | 3 | Codependency Map, Integration vs Restoration |
+| Fuel | 3 | Victory Archive, Sarah's Witness, Support Group Seed |
+| Toxin | 3 | Mother Wound Complex, Resemblance Trigger |
+
+### Key People in the Data
+- **Dr. Chen** - Therapist (EMDR, somatic work)
+- **Sarah** - Supportive friend
+- **Mom** - Complex relationship, boundaries
+- **Alex** - Past relationship pattern
+- **Jamie** - Work colleague (boundary practice)
+
 ## Final File Structure
 
 ```
@@ -20,6 +48,7 @@ src/
 
     pool/
       Scene.svelte       # Main 3D scene container
+      SceneContent.svelte # Inner component with interactivity plugin
       Water.svelte       # GLSL shader water surface
       MemoryParticles.svelte  # Memory sphere visualization
       Outputs.svelte     # Output router component
@@ -55,7 +84,7 @@ src/
 | Pool state | `/api/pool/state` | GET |
 | People list | `/api/settings/people` | GET |
 | Feed memory | `/api/matter` | POST |
-| Oracle query | `/api/chat/query` | POST |
+| Oracle query | `/api/pool/insights` | GET |
 
 ### FeedInput Flow
 1. User types anywhere to start input
@@ -74,7 +103,7 @@ src/
 2. "ask the pool..." prompt appears
 3. Select mode (patterns/time/people)
 4. Submit question
-5. POST to `/api/chat/query`
+5. GET from `/api/pool/insights` (LLM-powered)
 6. Response displayed in overlay
 7. Auto-dismiss after 8 seconds
 
@@ -117,6 +146,7 @@ npm run check
 - [x] Scroll changes depth smoothly
 - [x] Mouse creates ripples on water
 - [x] Click memory -> detail panel opens
+- [x] Click output -> synthesis detail panel opens
 - [x] Type -> feed input appears
 - [x] Enter saves memory to backend
 - [x] Be still 2s -> oracle prompt appears
@@ -154,6 +184,7 @@ npm run dev
 - `<T.XXX>` for Three.js objects
 - `useTask()` for animation loops
 - `bind:ref` for material access
+- `interactivity()` plugin for pointer events (must be called inside Canvas child)
 
 ## The Pool Is Alive
 

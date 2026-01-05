@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { feedMemory } from '$lib/api/loader';
+	import { pool } from '$lib/state/pool.svelte';
 
 	let inputText = $state('');
-	let isVisible = $state(false);
 	let isFalling = $state(false);
 	let feedStatus = $state<'idle' | 'saving' | 'success' | 'error'>('idle');
 	let errorMessage = $state('');
+
+	// Use pool.isFeedActive as source of truth
+	const isVisible = $derived(pool.isFeedActive);
 
 	function handleKeydown(e: KeyboardEvent) {
 		// Ignore if typing in an input field
@@ -13,17 +16,33 @@
 			return;
 		}
 
-		// Any printable character starts input mode
-		if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !isVisible) {
-			isVisible = true;
+		// Don't capture keys if oracle is active
+		if (pool.isOracleActive) return;
+
+		// '/' triggers oracle, not feed
+		if (e.key === '/') return;
+
+		// 'f' key explicitly starts feed mode
+		if (e.key === 'f' && !pool.isFeedActive) {
+			e.preventDefault();
+			pool.isFeedActive = true;
+			pool.isOracleActive = false;
+			inputText = '';
+			return;
+		}
+
+		// Any other printable character also starts feed mode (legacy behavior)
+		if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !pool.isFeedActive) {
+			pool.isFeedActive = true;
+			pool.isOracleActive = false;
 			inputText = e.key;
 			return;
 		}
 
-		if (!isVisible) return;
+		if (!pool.isFeedActive) return;
 
 		if (e.key === 'Escape') {
-			isVisible = false;
+			pool.isFeedActive = false;
 			inputText = '';
 			feedStatus = 'idle';
 			return;
@@ -37,7 +56,7 @@
 		if (e.key === 'Backspace') {
 			inputText = inputText.slice(0, -1);
 			if (inputText.length === 0) {
-				isVisible = false;
+				pool.isFeedActive = false;
 			}
 			return;
 		}
@@ -59,7 +78,7 @@
 			feedStatus = 'success';
 			setTimeout(() => {
 				isFalling = false;
-				isVisible = false;
+				pool.isFeedActive = false;
 				inputText = '';
 				feedStatus = 'idle';
 			}, 1500);

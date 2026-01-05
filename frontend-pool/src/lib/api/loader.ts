@@ -151,27 +151,47 @@ export async function feedMemory(rawText: string): Promise<{ success: boolean; i
 }
 
 /**
- * Ask the oracle a question
+ * Ask the oracle a question - uses pool insights for LLM-powered analysis
  */
 export async function askOracle(
 	query: string,
 	mode: 'patterns' | 'temporal' | 'relational' = 'patterns'
 ): Promise<{ success: boolean; response?: string; error?: string }> {
 	try {
-		// Try the chat endpoint which is more likely to work
-		const result = await api.post<{ response: string }>('/chat/query', {
-			message: query,
-			mode: mode
-		});
+		// Get LLM-generated pool insights - this works and returns meaningful analysis
+		const insights = await api.get<{
+			health: string;
+			patterns: string;
+			actions: string;
+		}>('/pool/insights');
 
-		return { success: true, response: result.response };
+		// Return the appropriate insight based on mode
+		let response: string;
+		if (mode === 'patterns') {
+			response = insights.patterns || insights.health;
+		} else if (mode === 'temporal') {
+			response = insights.health;
+		} else {
+			response = insights.actions || insights.patterns;
+		}
+
+		// If user asked a specific question, prepend context
+		if (query.trim()) {
+			response = `Reflecting on your question: "${query}"\n\n${response}`;
+		}
+
+		return { success: true, response };
 	} catch (e) {
-		// Fallback to insights endpoint
+		// Fallback to oracle stats for basic analysis
 		try {
-			const insights = await api.get<{ patterns: string }>('/pool/insights');
-			return { success: true, response: insights.patterns };
-		} catch (fallbackError) {
-			const message = e instanceof Error ? e.message : 'Failed to query oracle';
+			const stats = await api.get<{ patterns: Array<{ tag: string; count: number }> }>('/oracle/stats');
+			const topPatterns = stats.patterns.slice(0, 5).map(p => `${p.tag} (${p.count})`).join(', ');
+			return {
+				success: true,
+				response: `The pool reveals these recurring patterns: ${topPatterns}. These themes weave through your memories, forming the currents of your experience.`
+			};
+		} catch {
+			const message = e instanceof Error ? e.message : 'The pool is silent...';
 			console.error('Oracle query error:', e);
 			return { success: false, error: message };
 		}

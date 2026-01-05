@@ -3,15 +3,32 @@
 	import { askOracle } from '$lib/api/loader';
 
 	let question = $state('');
-	let isAsking = $state(false);
 	let selectedMode = $state<'patterns' | 'temporal' | 'relational'>('patterns');
 	let queryStatus = $state<'idle' | 'querying' | 'success' | 'error'>('idle');
 	let response = $state('');
 	let errorMessage = $state('');
 	let inputRef: HTMLInputElement;
 
+	// Use pool.isOracleActive as the source of truth
+	const isAsking = $derived(pool.isOracleActive);
+
 	function startAsking() {
-		isAsking = true;
+		pool.isOracleActive = true;
+		pool.isFeedActive = false; // Ensure feed is closed
+	}
+
+	function handleGlobalKeydown(e: KeyboardEvent) {
+		// Don't trigger if already in an input or if feed is active
+		if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+			return;
+		}
+		if (pool.isFeedActive) return;
+
+		// `/` key triggers oracle mode
+		if (e.key === '/' && !pool.isOracleActive) {
+			e.preventDefault();
+			startAsking();
+		}
 	}
 
 	async function submitQuery() {
@@ -27,7 +44,7 @@
 			setTimeout(() => {
 				queryStatus = 'idle';
 				question = '';
-				isAsking = false;
+				pool.isOracleActive = false;
 				response = '';
 				pool.isStill = false;
 			}, 8000);
@@ -42,7 +59,7 @@
 	}
 
 	function cancel() {
-		isAsking = false;
+		pool.isOracleActive = false;
 		question = '';
 		queryStatus = 'idle';
 		response = '';
@@ -60,6 +77,8 @@
 	});
 </script>
 
+<svelte:window onkeydown={handleGlobalKeydown} />
+
 {#if pool.isStill && !isAsking && queryStatus === 'idle'}
 	<div
 		class="oracle-prompt"
@@ -69,6 +88,7 @@
 		onkeydown={(e) => e.key === 'Enter' && startAsking()}
 	>
 		<span class="prompt">ask the pool...</span>
+		<span class="shortcut">press / or click</span>
 	</div>
 {/if}
 
@@ -112,6 +132,8 @@
 			<div class="status querying">consulting the depths...</div>
 		{:else if queryStatus === 'error'}
 			<div class="status error">{errorMessage}</div>
+		{:else}
+			<div class="hint">enter to ask / esc to cancel</div>
 		{/if}
 	</div>
 {/if}
@@ -137,6 +159,15 @@
 		color: rgba(255, 255, 255, 0.3);
 		font-style: italic;
 		font-size: 1.2rem;
+		font-family: monospace;
+		display: block;
+	}
+
+	.shortcut {
+		display: block;
+		margin-top: 0.5rem;
+		font-size: 0.7rem;
+		color: rgba(255, 255, 255, 0.15);
 		font-family: monospace;
 	}
 
@@ -216,6 +247,13 @@
 	.modes button:disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
+	}
+
+	.hint {
+		margin-top: 1rem;
+		font-size: 0.75rem;
+		color: rgba(255, 255, 255, 0.25);
+		font-family: monospace;
 	}
 
 	.status {
