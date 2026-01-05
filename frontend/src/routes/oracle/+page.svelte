@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import {
     activeMode,
     oracleStats,
@@ -22,14 +22,54 @@
   import BehavioralOracle from '$lib/components/oracle/BehavioralOracle.svelte';
 
   let initializing = $state(true);
+  let autoMode = $state(false);
+  let autoInterval: ReturnType<typeof setInterval> | null = null;
+  let hoveredCard: OracleMode | null = $state(null);
+  let selectedCard: OracleMode | null = $state(null);
 
   onMount(async () => {
     await Promise.all([checkOracleStatus(), fetchOracleStats()]);
     initializing = false;
   });
 
-  function handleModeChange(mode: OracleMode) {
+  onDestroy(() => {
+    if (autoInterval) {
+      clearInterval(autoInterval);
+    }
+  });
+
+  function handleCardSelect(mode: OracleMode) {
+    selectedCard = mode;
     setActiveMode(mode);
+    
+    // Auto-dismiss selection after viewing
+    setTimeout(() => {
+      if (!autoMode) {
+        selectedCard = null;
+      }
+    }, 15000);
+  }
+
+  function toggleAutoMode() {
+    autoMode = !autoMode;
+    
+    if (autoMode) {
+      // Cycle through modes automatically
+      let currentIndex = 0;
+      autoInterval = setInterval(() => {
+        currentIndex = (currentIndex + 1) % ORACLE_MODES.length;
+        handleCardSelect(ORACLE_MODES[currentIndex].id);
+      }, 20000); // Change every 20 seconds
+      
+      // Start with first mode
+      handleCardSelect(ORACLE_MODES[0].id);
+    } else {
+      if (autoInterval) {
+        clearInterval(autoInterval);
+        autoInterval = null;
+      }
+      selectedCard = null;
+    }
   }
 
   // Stats summary
@@ -46,291 +86,716 @@
 </script>
 
 <div class="oracle-page">
-  <header class="page-header">
-    <div>
-      <h1>Oracle</h1>
-      <p class="muted">Deep analysis and pattern interrogation</p>
-    </div>
-    <div class="header-status">
-      {#if $oracleAvailable}
-        <span class="status-badge available">LLM Online</span>
-      {:else}
-        <span class="status-badge offline">LLM Offline</span>
-      {/if}
-    </div>
-  </header>
-
   {#if initializing || $oracleStatsLoading}
     <div class="loading-state">
-      <div class="spinner"></div>
-      <p class="muted">Initializing oracle...</p>
+      <div class="mystical-spinner">
+        <div class="spinner-ring"></div>
+        <div class="spinner-ring"></div>
+        <div class="spinner-ring"></div>
+      </div>
+      <p class="loading-text">The Oracle awakens...</p>
+      <p class="loading-hint">Channeling ancient patterns from the deep</p>
     </div>
   {:else}
-    <!-- Stats Overview -->
-    {#if statsSummary()}
-      <section class="stats-bar">
-        <div class="stat-chip">
-          <span class="stat-label mono">Patterns</span>
-          <span class="stat-value mono">{statsSummary()?.patterns}</span>
+    <header class="mystical-header">
+      <div class="header-content">
+        <h1 class="oracle-title">
+          <span class="title-symbol">✦</span>
+          Oracle
+          <span class="title-symbol">✦</span>
+        </h1>
+        <p class="oracle-subtitle">Seven paths to hidden knowledge</p>
+      </div>
+      
+      <div class="header-controls">
+        <button 
+          class="auto-mode-toggle"
+          class:active={autoMode}
+          onclick={toggleAutoMode}
+        >
+          <span class="toggle-icon">{autoMode ? '◉' : '○'}</span>
+          <span class="toggle-text">Automatic Reading</span>
+        </button>
+        
+        <div class="oracle-status">
+          <span class="status-orb" class:online={$oracleAvailable}></span>
+          <span class="status-text">{$oracleAvailable ? 'Oracle Online' : 'Oracle Dormant'}</span>
         </div>
-        <div class="stat-chip">
-          <span class="stat-label mono">People</span>
-          <span class="stat-value mono">{statsSummary()?.people}</span>
+      </div>
+    </header>
+
+    {#if !selectedCard}
+      <!-- Tarot Card Spread -->
+      <section class="card-spread">
+        <p class="spread-instruction">Draw a card to receive your reading</p>
+        
+        <div class="cards-container">
+          {#each ORACLE_MODES as mode, index}
+            <button
+              class="tarot-card"
+              class:hovered={hoveredCard === mode.id}
+              style="--card-color: {mode.color}; --card-delay: {index * 50}ms"
+              onmouseenter={() => hoveredCard = mode.id}
+              onmouseleave={() => hoveredCard = null}
+              onclick={() => handleCardSelect(mode.id)}
+            >
+              <div class="card-inner">
+                <div class="card-front">
+                  <div class="card-border"></div>
+                  <div class="card-symbol">{mode.icon}</div>
+                  <div class="card-title">{mode.label}</div>
+                  <div class="card-description">{mode.description}</div>
+                  <div class="card-footer">
+                    <span class="card-number">{String(index + 1).padStart(2, '0')}</span>
+                    <span class="card-sigil">✦</span>
+                  </div>
+                </div>
+              </div>
+            </button>
+          {/each}
         </div>
-        <div class="stat-chip">
-          <span class="stat-label mono">Gaps</span>
-          <span class="stat-value mono">{statsSummary()?.gaps}</span>
-        </div>
-        <div class="stat-chip">
-          <span class="stat-label mono">Clusters</span>
-          <span class="stat-value mono">{statsSummary()?.clusters}</span>
-        </div>
-        <div class="stat-chip">
-          <span class="stat-label mono">Insights</span>
-          <span class="stat-value mono">{statsSummary()?.compressed}</span>
+
+        {#if statsSummary()}
+          <div class="mystical-stats">
+            <div class="stat-rune">
+              <span class="rune-symbol">◈</span>
+              <span class="rune-value">{statsSummary()?.patterns}</span>
+              <span class="rune-label">Patterns</span>
+            </div>
+            <div class="stat-rune">
+              <span class="rune-symbol">◆</span>
+              <span class="rune-value">{statsSummary()?.people}</span>
+              <span class="rune-label">Entities</span>
+            </div>
+            <div class="stat-rune">
+              <span class="rune-symbol">◇</span>
+              <span class="rune-value">{statsSummary()?.gaps}</span>
+              <span class="rune-label">Voids</span>
+            </div>
+            <div class="stat-rune">
+              <span class="rune-symbol">◉</span>
+              <span class="rune-value">{statsSummary()?.clusters}</span>
+              <span class="rune-label">Clusters</span>
+            </div>
+            <div class="stat-rune">
+              <span class="rune-symbol">✧</span>
+              <span class="rune-value">{statsSummary()?.compressed}</span>
+              <span class="rune-label">Insights</span>
+            </div>
+          </div>
+        {/if}
+      </section>
+    {:else}
+      <!-- Reading View -->
+      <section class="reading-view">
+        <button class="return-button" onclick={() => selectedCard = null}>
+          <span class="return-icon">←</span>
+          Return to the spread
+        </button>
+
+        {#if selectedCard}
+          {@const modeConfig = ORACLE_MODES.find(m => m.id === selectedCard)}
+          {#if modeConfig}
+            <div class="reading-header">
+              <div class="reading-card-display" style="--card-color: {modeConfig.color}">
+                <div class="display-symbol">{modeConfig.icon}</div>
+                <h2 class="display-title">{modeConfig.label}</h2>
+                <p class="display-desc">{modeConfig.description}</p>
+              </div>
+            </div>
+          {/if}
+        {/if}
+
+        <div class="reading-content">
+          {#if $activeMode === 'temporal'}
+            <TemporalAnomalyHunter />
+          {:else if $activeMode === 'pattern'}
+            <PatternInterrogator />
+          {:else if $activeMode === 'entity'}
+            <EntityTrajectoryMapper />
+          {:else if $activeMode === 'compression'}
+            <CompressionPointArchaeology />
+          {:else if $activeMode === 'nutrient'}
+            <NutrientExtractionMaximizer />
+          {:else if $activeMode === 'synthesis'}
+            <SynthesisReactor />
+          {:else if $activeMode === 'behavioral'}
+            <BehavioralOracle />
+          {/if}
         </div>
       </section>
     {/if}
-
-    <!-- Mode Tabs -->
-    <nav class="mode-tabs">
-      {#each ORACLE_MODES as mode}
-        <button
-          class="mode-tab"
-          class:active={$activeMode === mode.id}
-          style="--mode-color: {mode.color}"
-          onclick={() => handleModeChange(mode.id)}
-        >
-          <span class="mode-icon mono">{mode.icon}</span>
-          <div class="mode-text">
-            <span class="mode-label">{mode.label}</span>
-            <span class="mode-desc">{mode.description}</span>
-          </div>
-        </button>
-      {/each}
-    </nav>
-
-    <!-- Mode Content -->
-    <section class="mode-content">
-      {#if $activeMode === 'temporal'}
-        <TemporalAnomalyHunter />
-      {:else if $activeMode === 'pattern'}
-        <PatternInterrogator />
-      {:else if $activeMode === 'entity'}
-        <EntityTrajectoryMapper />
-      {:else if $activeMode === 'compression'}
-        <CompressionPointArchaeology />
-      {:else if $activeMode === 'nutrient'}
-        <NutrientExtractionMaximizer />
-      {:else if $activeMode === 'synthesis'}
-        <SynthesisReactor />
-      {:else if $activeMode === 'behavioral'}
-        <BehavioralOracle />
-      {/if}
-    </section>
   {/if}
 </div>
 
 <style>
   .oracle-page {
-    max-width: 1400px;
+    max-width: 1600px;
     margin: 0 auto;
+    padding: var(--space-6) var(--space-4);
+    min-height: 100vh;
   }
 
-  /* Header */
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
+  /* ═══════════════════════════════════════════════════════════════════════════
+     MYSTICAL HEADER
+     ═══════════════════════════════════════════════════════════════════════════ */
+  
+  .mystical-header {
+    text-align: center;
+    margin-bottom: var(--space-12);
+    padding-bottom: var(--space-8);
+    border-bottom: 1px solid var(--border-subtle);
+    position: relative;
+  }
+
+  .mystical-header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--glow-violet), transparent);
+  }
+
+  .header-content {
     margin-bottom: var(--space-6);
   }
 
-  .page-header h1 {
-    margin-bottom: var(--space-2);
+  .oracle-title {
+    font-size: var(--text-3xl);
+    font-weight: 300;
+    letter-spacing: var(--tracking-wide);
+    color: var(--text-primary);
+    margin: 0 0 var(--space-3);
+    text-transform: uppercase;
   }
 
-  .header-status {
+  .title-symbol {
+    color: var(--glow-violet);
+    font-size: var(--text-2xl);
+    margin: 0 var(--space-4);
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 0.6; text-shadow: 0 0 8px var(--glow-violet); }
+    50% { opacity: 1; text-shadow: 0 0 16px var(--glow-violet); }
+  }
+
+  .oracle-subtitle {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    font-style: italic;
+    margin: 0;
+    letter-spacing: var(--tracking-wide);
+  }
+
+  .header-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-6);
+    flex-wrap: wrap;
+  }
+
+  .auto-mode-toggle {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-6);
+    background: var(--void-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-full);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition: all var(--duration-normal) var(--ease-water);
   }
 
-  .status-badge {
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-sm);
+  .auto-mode-toggle:hover {
+    border-color: var(--glow-violet);
+    background: rgba(157, 124, 216, 0.05);
+  }
+
+  .auto-mode-toggle.active {
+    border-color: var(--glow-violet);
+    background: rgba(157, 124, 216, 0.15);
+    color: var(--glow-violet);
+    box-shadow: 0 0 20px rgba(157, 124, 216, 0.3);
+  }
+
+  .toggle-icon {
+    font-size: var(--text-lg);
+    animation: rotate-slow 20s linear infinite;
+  }
+
+  .auto-mode-toggle.active .toggle-icon {
+    animation: rotate-slow 4s linear infinite;
+  }
+
+  @keyframes rotate-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .oracle-status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     font-size: var(--text-xs);
+    color: var(--text-muted);
     font-family: var(--font-mono);
     text-transform: uppercase;
     letter-spacing: var(--tracking-wide);
   }
 
-  .status-badge.available {
-    background: rgba(65, 181, 160, 0.1);
-    border: 1px solid var(--glow-teal);
-    color: var(--glow-teal);
+  .status-orb {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--glow-coral);
+    box-shadow: 0 0 8px var(--glow-coral);
+    animation: pulse-orb 2s ease-in-out infinite;
   }
 
-  .status-badge.offline {
-    background: rgba(232, 90, 90, 0.1);
-    border: 1px solid var(--glow-coral);
-    color: var(--glow-coral);
+  .status-orb.online {
+    background: var(--glow-teal);
+    box-shadow: 0 0 8px var(--glow-teal);
   }
 
-  /* Loading State */
+  @keyframes pulse-orb {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     LOADING STATE
+     ═══════════════════════════════════════════════════════════════════════════ */
+  
   .loading-state {
-    padding: var(--space-12);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
     text-align: center;
-    background: var(--void-2);
+  }
+
+  .mystical-spinner {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin-bottom: var(--space-8);
+  }
+
+  .spinner-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border: 2px solid transparent;
+    border-top-color: var(--glow-violet);
+    border-radius: 50%;
+    animation: spin-mystical 3s linear infinite;
+  }
+
+  .spinner-ring:nth-child(1) {
+    width: 80px;
+    height: 80px;
+    border-top-color: var(--glow-violet);
+    animation-duration: 2s;
+  }
+
+  .spinner-ring:nth-child(2) {
+    width: 100px;
+    height: 100px;
+    border-top-color: var(--glow-cyan);
+    animation-duration: 3s;
+    animation-direction: reverse;
+  }
+
+  .spinner-ring:nth-child(3) {
+    width: 120px;
+    height: 120px;
+    border-top-color: var(--glow-amber);
+    animation-duration: 4s;
+  }
+
+  @keyframes spin-mystical {
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+
+  .loading-text {
+    font-size: var(--text-lg);
+    color: var(--text-primary);
+    margin: 0 0 var(--space-2);
+    font-weight: 300;
+    letter-spacing: var(--tracking-wide);
+  }
+
+  .loading-hint {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    font-style: italic;
+    margin: 0;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     TAROT CARD SPREAD
+     ═══════════════════════════════════════════════════════════════════════════ */
+  
+  .card-spread {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-8);
+  }
+
+  .spread-instruction {
+    font-size: var(--text-base);
+    color: var(--text-secondary);
+    font-style: italic;
+    text-align: center;
+    margin: 0;
+    letter-spacing: var(--tracking-wide);
+  }
+
+  .cards-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-6);
+    width: 100%;
+    max-width: 1400px;
+    padding: var(--space-4);
+  }
+
+  .tarot-card {
+    aspect-ratio: 2/3;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    perspective: 1000px;
+    animation: card-entrance 0.6s var(--ease-water) backwards;
+    animation-delay: var(--card-delay);
+  }
+
+  @keyframes card-entrance {
+    from {
+      opacity: 0;
+      transform: translateY(30px) rotateX(-15deg);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) rotateX(0);
+    }
+  }
+
+  .card-inner {
+    width: 100%;
+    height: 100%;
+    transition: transform 0.6s var(--ease-water);
+    transform-style: preserve-3d;
+  }
+
+  .tarot-card:hover .card-inner {
+    transform: translateY(-12px) rotateX(5deg);
+  }
+
+  .card-front {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, var(--void-2) 0%, var(--void-3) 100%);
+    border: 2px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s var(--ease-water);
+  }
+
+  .tarot-card:hover .card-front {
+    border-color: var(--card-color);
+    box-shadow: 
+      0 0 30px rgba(0, 0, 0, 0.5),
+      0 0 60px var(--card-color),
+      inset 0 0 20px rgba(0, 0, 0, 0.3);
+  }
+
+  .card-border {
+    position: absolute;
+    inset: 8px;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
+    pointer-events: none;
+    transition: border-color 0.4s var(--ease-water);
   }
 
-  .spinner {
-    width: 20px;
-    height: 20px;
-    border: 2px solid var(--border-subtle);
-    border-top-color: var(--glow-cyan);
-    border-radius: 50%;
-    margin: 0 auto var(--space-3);
-    animation: spin 1.2s linear infinite;
+  .tarot-card:hover .card-border {
+    border-color: var(--card-color);
   }
 
-  @keyframes spin {
-    to { transform: rotate(360deg); }
+  .card-symbol {
+    font-family: var(--font-mono);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: var(--space-4);
+    transition: all 0.4s var(--ease-water);
   }
 
-  /* Stats Bar */
-  .stats-bar {
+  .tarot-card:hover .card-symbol {
+    color: var(--card-color);
+    text-shadow: 0 0 20px var(--card-color);
+    transform: scale(1.1);
+  }
+
+  .card-title {
+    font-size: var(--text-base);
+    font-weight: 500;
+    color: var(--text-primary);
+    text-align: center;
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    margin: var(--space-4) 0;
+    transition: color 0.4s var(--ease-water);
+  }
+
+  .tarot-card:hover .card-title {
+    color: var(--card-color);
+  }
+
+  .card-description {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    text-align: center;
+    line-height: var(--leading-relaxed);
+    flex: 1;
     display: flex;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-    margin-bottom: var(--space-6);
+    align-items: center;
+    font-style: italic;
   }
 
-  .stat-chip {
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    transition: all 0.4s var(--ease-water);
+  }
+
+  .tarot-card:hover .card-footer {
+    border-top-color: var(--card-color);
+    color: var(--card-color);
+  }
+
+  .card-sigil {
+    font-size: var(--text-sm);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     MYSTICAL STATS
+     ═══════════════════════════════════════════════════════════════════════════ */
+  
+  .mystical-stats {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-8);
+    flex-wrap: wrap;
+    padding: var(--space-8);
+    margin-top: var(--space-6);
+    border-top: 1px solid var(--border-subtle);
+    width: 100%;
+  }
+
+  .stat-rune {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .rune-symbol {
+    font-size: var(--text-2xl);
+    color: var(--glow-violet);
+    text-shadow: 0 0 12px var(--glow-violet);
+  }
+
+  .rune-value {
+    font-family: var(--font-mono);
+    font-size: var(--text-xl);
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .rune-label {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     READING VIEW
+     ═══════════════════════════════════════════════════════════════════════════ */
+  
+  .reading-view {
+    animation: fade-in 0.6s var(--ease-water);
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .return-button {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
-    background: var(--void-2);
+    background: transparent;
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-  }
-
-  .stat-label {
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-    text-transform: uppercase;
-  }
-
-  .stat-value {
+    border-radius: var(--radius-full);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
-    color: var(--text-primary);
-    font-weight: 500;
-  }
-
-  /* Mode Tabs */
-  .mode-tabs {
-    display: flex;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-    margin-bottom: var(--space-6);
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .mode-tab {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    background: var(--void-2);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
     cursor: pointer;
-    text-align: left;
+    margin-bottom: var(--space-6);
     transition: all var(--duration-fast) var(--ease-water);
   }
 
-  .mode-tab:hover {
-    background: var(--void-3);
-    border-color: var(--border-visible);
+  .return-button:hover {
+    border-color: var(--glow-violet);
+    color: var(--glow-violet);
+    background: rgba(157, 124, 216, 0.05);
   }
 
-  .mode-tab.active {
-    background: var(--void-3);
-    border-color: var(--mode-color);
-    box-shadow: 0 0 12px rgba(0, 0, 0, 0.3), inset 0 0 0 1px var(--mode-color);
+  .return-icon {
+    font-size: var(--text-lg);
   }
 
-  .mode-tab.active .mode-icon {
-    color: var(--mode-color);
-    text-shadow: 0 0 8px var(--mode-color);
-  }
-
-  .mode-icon {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--text-muted);
-    width: 32px;
-    height: 32px;
+  .reading-header {
     display: flex;
-    align-items: center;
     justify-content: center;
-    background: var(--void-1);
-    border-radius: var(--radius-sm);
+    margin-bottom: var(--space-8);
   }
 
-  .mode-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+  .reading-card-display {
+    background: linear-gradient(135deg, var(--void-2) 0%, var(--void-3) 100%);
+    border: 2px solid var(--card-color);
+    border-radius: var(--radius-lg);
+    padding: var(--space-8);
+    text-align: center;
+    max-width: 400px;
+    box-shadow: 
+      0 0 40px rgba(0, 0, 0, 0.5),
+      0 0 80px var(--card-color),
+      inset 0 0 30px rgba(0, 0, 0, 0.3);
+    position: relative;
   }
 
-  .mode-label {
-    font-size: var(--text-sm);
+  .reading-card-display::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid var(--card-color);
+    border-radius: var(--radius-md);
+    opacity: 0.5;
+  }
+
+  .display-symbol {
+    font-family: var(--font-mono);
+    font-size: 4rem;
+    font-weight: 600;
+    color: var(--card-color);
+    text-shadow: 0 0 30px var(--card-color);
+    margin-bottom: var(--space-4);
+  }
+
+  .display-title {
+    font-size: var(--text-2xl);
     font-weight: 500;
-    color: var(--text-primary);
+    color: var(--card-color);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    margin: 0 0 var(--space-3);
   }
 
-  .mode-desc {
-    font-size: var(--text-xs);
-    color: var(--text-muted);
+  .display-desc {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    font-style: italic;
+    margin: 0;
+    line-height: var(--leading-relaxed);
   }
 
-  .mode-tab.active .mode-label {
-    color: var(--mode-color);
+  .reading-content {
+    max-width: 1200px;
+    margin: 0 auto;
   }
 
-  /* Mode Content */
-  .mode-content {
-    min-height: 400px;
-  }
-
-  /* Responsive */
+  /* ═══════════════════════════════════════════════════════════════════════════
+     RESPONSIVE
+     ═══════════════════════════════════════════════════════════════════════════ */
+  
   @media (max-width: 1024px) {
-    .mode-tabs {
-      gap: var(--space-1);
+    .cards-container {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: var(--space-4);
     }
 
-    .mode-tab {
-      flex: 1;
-      min-width: 140px;
-      padding: var(--space-2) var(--space-3);
-    }
-
-    .mode-desc {
-      display: none;
+    .mystical-stats {
+      gap: var(--space-6);
     }
   }
 
   @media (max-width: 640px) {
-    .mode-tab {
-      min-width: 100%;
+    .oracle-title {
+      font-size: var(--text-2xl);
     }
 
-    .stats-bar {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
+    .title-symbol {
+      font-size: var(--text-lg);
+      margin: 0 var(--space-2);
+    }
+
+    .cards-container {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .card-front {
+      padding: var(--space-4);
+    }
+
+    .card-symbol {
+      font-size: var(--text-2xl);
+    }
+
+    .card-title {
+      font-size: var(--text-sm);
+    }
+
+    .mystical-stats {
+      gap: var(--space-4);
+    }
+
+    .rune-symbol {
+      font-size: var(--text-xl);
+    }
+
+    .header-controls {
+      flex-direction: column;
+      gap: var(--space-3);
     }
   }
 </style>

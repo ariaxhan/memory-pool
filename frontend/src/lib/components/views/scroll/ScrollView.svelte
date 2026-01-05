@@ -13,6 +13,7 @@
 	let inputText = $state('');
 	let searchActive = $state(false);
 	let searchQuery = $state('');
+	let selectedItem = $state<any | null>(null);
 
 	// Load pool data
 	async function loadData() {
@@ -96,6 +97,21 @@
 		}
 	}
 
+	function selectMemory(memory: any) {
+		selectedItem = { ...memory, type: 'memory' };
+		pool.selectedId = memory.id;
+	}
+
+	function selectOutput(output: any) {
+		selectedItem = { ...output, type: 'output' };
+		pool.selectedId = output.id;
+	}
+
+	function closeDetail() {
+		selectedItem = null;
+		pool.selectedId = null;
+	}
+
 	function handleKeydown(e: KeyboardEvent) {
 		if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
 			return;
@@ -107,7 +123,7 @@
 		} else if (e.key === 'Escape') {
 			searchActive = false;
 			searchQuery = '';
-			pool.selectedId = null;
+			closeDetail();
 		}
 	}
 
@@ -126,6 +142,10 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="scroll-view" bind:this={containerElement} onscroll={handleScroll}>
+	<!-- Nebula background -->
+	<div class="nebula-bg"></div>
+	<div class="stars"></div>
+
 	{#if loading}
 		<div class="loading-overlay">
 			<div class="loading-pulse"></div>
@@ -140,198 +160,285 @@
 		<div class="scroll-content">
 			<!-- Sky zone - input area -->
 			<section class="zone zone-sky">
-				<div class="zone-label">SKY</div>
+				<div class="zone-header">
+					<div class="zone-label">SKY</div>
+					<div class="zone-desc">Feed the pool</div>
+				</div>
 				<div class="input-zone">
-					<div class="input-label">Feed the pool</div>
-					<div class="input-wrapper">
-						<textarea
-							bind:value={inputText}
-							placeholder="Type to feed words like rain..."
-							rows="3"
-							onkeydown={(e) => {
-								if (e.key === 'Enter' && !e.shiftKey) {
-									e.preventDefault();
-									handleFeed();
-								}
-							}}
-						></textarea>
-						{#if inputText.trim()}
-							<button class="submit-btn" onclick={handleFeed}>Feed</button>
-						{/if}
-					</div>
+					<textarea
+						bind:value={inputText}
+						placeholder="Type to feed words like rain..."
+						rows="3"
+						onkeydown={(e) => {
+							if (e.key === 'Enter' && !e.shiftKey) {
+								e.preventDefault();
+								handleFeed();
+							}
+						}}
+					></textarea>
+					{#if inputText.trim()}
+						<button class="submit-btn" onclick={handleFeed}>Feed</button>
+					{/if}
 				</div>
 			</section>
 
-			<!-- Surface zone - lily pads (medicine) -->
+			<!-- Surface zone - medicine outputs -->
 			<section class="zone zone-surface">
-				<div class="zone-label">SURFACE</div>
-				<div class="outputs-layer">
-					{#each medicineOutputs as output, i}
+				<div class="zone-header">
+					<div class="zone-label">SURFACE</div>
+					<div class="zone-desc">{medicineOutputs.length} medicine outputs</div>
+				</div>
+				<div class="items-grid">
+					{#each medicineOutputs as output}
 						<button
-							class="output-item lily-pad"
+							class="item-card medicine"
 							class:selected={pool.selectedId === output.id}
-							style="left: {15 + (i % 5) * 18}%; top: {20 + Math.floor(i / 5) * 25}%;"
-							onclick={() => pool.selectedId = output.id}
+							onclick={() => selectOutput(output)}
 						>
-							<span class="output-label">{output.label}</span>
-							<span class="output-type">medicine</span>
+							<div class="item-glow"></div>
+							<div class="item-label">{output.label}</div>
+							<div class="item-meta">medicine • {output.concentration}/5</div>
 						</button>
 					{/each}
 				</div>
 			</section>
 
-			<!-- Shallow zone - currents (relationships) -->
+			<!-- Shallow zone - relationships -->
 			<section class="zone zone-shallow">
-				<div class="zone-label">SHALLOW</div>
-				<div class="currents-layer">
-					{#each people.slice(0, 8) as person, i}
-						<div
-							class="current"
-							style="
-								left: {10 + (i % 4) * 25}%;
-								top: {30 + Math.floor(i / 4) * 40}%;
-								animation-delay: {i * 0.5}s;
-							"
-						>
-							<div class="current-flow"></div>
-							<span class="current-label">{person.name}</span>
-							<span class="current-count">{person.memory_count}</span>
+				<div class="zone-header">
+					<div class="zone-label">SHALLOW</div>
+					<div class="zone-desc">{people.length} relationship currents</div>
+				</div>
+				<div class="items-grid">
+					{#each people.slice(0, 12) as person}
+						<div class="item-card current">
+							<div class="current-ring"></div>
+							<div class="item-label">{person.name}</div>
+							<div class="item-meta">{person.memory_count} memories</div>
 						</div>
 					{/each}
 				</div>
 			</section>
 
-			<!-- Mid zone - main memory particles -->
+			<!-- Mid zone - memories and fuel -->
 			<section class="zone zone-mid">
-				<div class="zone-label">MID</div>
+				<div class="zone-header">
+					<div class="zone-label">MID</div>
+					<div class="zone-desc">{visibleMemories.length} memories • {fuelOutputs.length} fuel</div>
+				</div>
 				
-				<!-- Ambient particles -->
-				<div class="water-particles">
-					{#each Array(30) as _, i}
-						<div
-							class="water-particle"
-							style="
-								left: {Math.random() * 100}%;
-								top: {Math.random() * 100}%;
-								animation-delay: {Math.random() * 8}s;
-							"
-						></div>
-					{/each}
-				</div>
-
-				<!-- Fuel algae -->
-				{#each fuelOutputs as output, i}
-					<button
-						class="output-item algae"
-						class:selected={pool.selectedId === output.id}
-						style="left: {10 + (i % 8) * 12}%; top: {15 + Math.floor(i / 8) * 20}%;"
-						onclick={() => pool.selectedId = output.id}
-					>
-						<span class="algae-glow"></span>
-						<span class="output-label">{output.label}</span>
-					</button>
-				{/each}
-
-				<!-- Toxin ink clouds -->
-				{#each toxinOutputs as output, i}
-					<div
-						class="output-item ink-cloud"
-						class:selected={pool.selectedId === output.id}
-						style="left: {20 + (i % 4) * 20}%; top: {40 + Math.floor(i / 4) * 20}%;"
-					>
-						<div class="ink-diffusion"></div>
-						<span class="output-label">{output.label}</span>
+				<!-- Fuel outputs -->
+				{#if fuelOutputs.length > 0}
+					<div class="subsection">
+						<div class="subsection-label">Fuel Outputs</div>
+						<div class="items-grid">
+							{#each fuelOutputs as output}
+								<button
+									class="item-card fuel"
+									class:selected={pool.selectedId === output.id}
+									onclick={() => selectOutput(output)}
+								>
+									<div class="item-glow"></div>
+									<div class="item-label">{output.label}</div>
+									<div class="item-meta">fuel • {output.concentration}/5</div>
+								</button>
+							{/each}
+						</div>
 					</div>
-				{/each}
+				{/if}
 
-				<!-- Memory particles -->
-				{#each visibleMemories as memory, i}
-					<button
-						class="memory-particle"
-						class:selected={pool.selectedId === memory.id}
-						class:high-toxicity={memory.toxicity >= 4}
-						class:high-nutrient={memory.nutrient_density >= 4}
-						style="
-							left: {15 + ((i * 17) % 70)}%;
-							top: {10 + ((i * 23) % 80)}%;
-							--glow-color: {memory.toxicity >= 4 ? 'var(--glow-coral)' : memory.toxicity >= 3 ? 'var(--glow-amber)' : 'var(--glow-cyan)'};
-							animation-delay: {(i % 10) * 0.5}s;
-						"
-						onclick={() => pool.selectedId = memory.id}
-						title={memory.raw.slice(0, 100)}
-						aria-label="Memory from {memory.timestamp_actual}"
-					>
-						<span class="particle-core"></span>
-						<span class="particle-glow"></span>
-					</button>
-				{/each}
+				<!-- Memories -->
+				<div class="subsection">
+					<div class="subsection-label">Memory Particles</div>
+					<div class="items-grid memories">
+						{#each visibleMemories.slice(0, 50) as memory}
+							<button
+								class="item-card memory"
+								class:selected={pool.selectedId === memory.id}
+								class:high-toxicity={memory.toxicity >= 4}
+								onclick={() => selectMemory(memory)}
+								title={memory.raw.slice(0, 100)}
+							>
+								<div class="memory-particle-glow"></div>
+								<div class="item-label">{new Date(memory.timestamp_actual).toLocaleDateString()}</div>
+								<div class="item-meta">
+									T:{memory.toxicity} N:{memory.nutrient_density}
+								</div>
+							</button>
+						{/each}
+					</div>
+				</div>
 			</section>
 
-			<!-- Deep zone - clay deposits (material) -->
+			<!-- Deep zone - material and toxins -->
 			<section class="zone zone-deep">
-				<div class="zone-label">DEEP</div>
-				<div class="outputs-layer">
-					{#each materialOutputs as output, i}
-						<button
-							class="output-item clay"
-							class:selected={pool.selectedId === output.id}
-							style="left: {5 + (i % 6) * 16}%; top: {60 + Math.floor(i / 6) * 15}%;"
-							onclick={() => pool.selectedId = output.id}
-						>
-							<span class="clay-texture"></span>
-							<span class="output-label">{output.label}</span>
-						</button>
-					{/each}
+				<div class="zone-header">
+					<div class="zone-label">DEEP</div>
+					<div class="zone-desc">{materialOutputs.length} material • {toxinOutputs.length} toxins</div>
 				</div>
+				
+				{#if materialOutputs.length > 0}
+					<div class="subsection">
+						<div class="subsection-label">Material Deposits</div>
+						<div class="items-grid">
+							{#each materialOutputs as output}
+								<button
+									class="item-card material"
+									class:selected={pool.selectedId === output.id}
+									onclick={() => selectOutput(output)}
+								>
+									<div class="item-glow"></div>
+									<div class="item-label">{output.label}</div>
+									<div class="item-meta">material • {output.concentration}/5</div>
+								</button>
+							{/each}
+						</div>
+					</div>
+				{/if}
+
+				{#if toxinOutputs.length > 0}
+					<div class="subsection">
+						<div class="subsection-label">Toxin Clouds</div>
+						<div class="items-grid">
+							{#each toxinOutputs as output}
+								<button
+									class="item-card toxin"
+									class:selected={pool.selectedId === output.id}
+									onclick={() => selectOutput(output)}
+								>
+									<div class="item-glow"></div>
+									<div class="item-label">{output.label}</div>
+									<div class="item-meta">toxin • {output.concentration}/5</div>
+								</button>
+							{/each}
+						</div>
+					</div>
+				{/if}
 			</section>
 
-			<!-- Floor zone - sediment -->
+			<!-- Floor zone -->
 			<section class="zone zone-floor">
-				<div class="zone-label">FLOOR</div>
-				<div class="sediment-layer">
-					<div class="sediment-text">
-						{memories.length} memories rest here
-					</div>
+				<div class="zone-header">
+					<div class="zone-label">FLOOR</div>
+					<div class="zone-desc">Sediment of history</div>
+				</div>
+				<div class="floor-stats">
+					<div>{memories.length} total memories</div>
+					<div>{synthesis.length} total outputs</div>
 				</div>
 			</section>
 		</div>
 	{/if}
 
-	<!-- Fixed UI overlays -->
-	<div class="zone-indicator">
-		<span class="current-zone">{currentZone}</span>
-		<span class="depth-value">{Math.round(pool.depth * 100)}%</span>
+	<!-- Fixed UI -->
+	<div class="hud">
+		<div class="hud-left">
+			<div class="zone-indicator">
+				<span class="zone-name">{currentZone}</span>
+				<span class="depth-pct">{Math.round(pool.depth * 100)}%</span>
+			</div>
+		</div>
+		<div class="hud-right">
+			<button class="hud-btn" onclick={() => searchActive = !searchActive}>
+				{searchActive ? '✕' : '🔍'}
+			</button>
+		</div>
 	</div>
 
-	<div class="stats-bar">
-		<span>{memories.length} memories</span>
-		<span>{synthesis.length} outputs</span>
-	</div>
-
+	<!-- Search overlay -->
 	{#if searchActive}
-		<div class="search-overlay">
+		<div class="search-panel">
 			<input
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search memories..."
+				class="search-input"
 			/>
-			<button 
-				onclick={() => { searchActive = false; searchQuery = ''; }}
-				aria-label="Close search"
-			>
-				✕
-			</button>
+		</div>
+	{/if}
+
+	<!-- Detail panel -->
+	{#if selectedItem}
+		<div class="detail-panel">
+			<button class="detail-close" onclick={closeDetail} aria-label="Close">✕</button>
+			<div class="detail-content">
+				{#if selectedItem.type === 'memory'}
+					<div class="detail-header">
+						<h3>Memory</h3>
+						<div class="detail-date">{new Date(selectedItem.timestamp_actual).toLocaleDateString()}</div>
+					</div>
+					<div class="detail-body">
+						<p>{selectedItem.raw}</p>
+					</div>
+					<div class="detail-meta">
+						<span>Toxicity: {selectedItem.toxicity}/5</span>
+						<span>Nutrient: {selectedItem.nutrient_density}/5</span>
+						<span>Layers: {selectedItem.layers}</span>
+					</div>
+				{:else}
+					<div class="detail-header">
+						<h3>{selectedItem.label}</h3>
+						<div class="detail-type">{selectedItem.type}</div>
+					</div>
+					<div class="detail-body">
+						<p>{selectedItem.description}</p>
+					</div>
+					<div class="detail-meta">
+						<span>Concentration: {selectedItem.concentration}/5</span>
+						{#if selectedItem.application}
+							<span>Application: {selectedItem.application}</span>
+						{/if}
+					</div>
+				{/if}
+			</div>
 		</div>
 	{/if}
 </div>
 
 <style>
+	/* Galaxy/Nebula Theme - Cold, Icy, Cosmic */
 	.scroll-view {
 		position: absolute;
 		inset: 0;
 		overflow-y: auto;
 		overflow-x: hidden;
 		scroll-behavior: smooth;
+		background: #000308;
+	}
+
+	/* Nebula background */
+	.nebula-bg {
+		position: fixed;
+		inset: 0;
+		background: radial-gradient(ellipse at 20% 30%, rgba(80, 120, 200, 0.15) 0%, transparent 50%),
+		            radial-gradient(ellipse at 80% 70%, rgba(120, 80, 200, 0.12) 0%, transparent 50%),
+		            radial-gradient(ellipse at 50% 50%, rgba(60, 100, 180, 0.08) 0%, transparent 60%);
+		pointer-events: none;
+		z-index: 0;
+	}
+
+	/* Stars */
+	.stars {
+		position: fixed;
+		inset: 0;
+		background-image: 
+			radial-gradient(1px 1px at 20% 30%, rgba(180, 200, 255, 0.4), transparent),
+			radial-gradient(1px 1px at 60% 70%, rgba(200, 180, 255, 0.3), transparent),
+			radial-gradient(1px 1px at 50% 50%, rgba(180, 220, 255, 0.5), transparent),
+			radial-gradient(1px 1px at 80% 10%, rgba(200, 200, 255, 0.4), transparent),
+			radial-gradient(1px 1px at 90% 60%, rgba(180, 200, 255, 0.3), transparent),
+			radial-gradient(1px 1px at 33% 50%, rgba(200, 180, 255, 0.4), transparent),
+			radial-gradient(1px 1px at 75% 25%, rgba(180, 220, 255, 0.3), transparent);
+		background-size: 200% 200%, 180% 180%, 220% 220%, 190% 190%, 210% 210%, 195% 195%, 205% 205%;
+		background-position: 50% 50%;
+		animation: twinkle 120s ease-in-out infinite;
+		pointer-events: none;
+		z-index: 0;
+	}
+
+	@keyframes twinkle {
+		0%, 100% { opacity: 0.6; }
+		50% { opacity: 1; }
 	}
 
 	.loading-overlay,
@@ -343,129 +450,101 @@
 		align-items: center;
 		justify-content: center;
 		gap: var(--space-4);
-		background: var(--void-0);
+		background: #000308;
 		z-index: 100;
+		color: rgba(180, 200, 255, 0.8);
 	}
 
 	.loading-pulse {
 		width: 60px;
 		height: 60px;
 		border-radius: 50%;
-		background: var(--glow-cyan);
-		opacity: 0.3;
-		animation: pulse-glow 2s var(--ease-water) infinite;
+		background: radial-gradient(circle, rgba(120, 160, 255, 0.6), rgba(80, 120, 200, 0.2));
+		animation: cosmic-pulse 2s ease-in-out infinite;
 	}
 
-	@keyframes pulse-glow {
-		0%, 100% { transform: scale(1); opacity: 0.3; }
-		50% { transform: scale(1.2); opacity: 0.6; }
-	}
-
-	.error-overlay p {
-		color: var(--glow-coral);
+	@keyframes cosmic-pulse {
+		0%, 100% { transform: scale(1); opacity: 0.6; }
+		50% { transform: scale(1.3); opacity: 1; }
 	}
 
 	.error-overlay button {
 		padding: var(--space-2) var(--space-4);
-		background: var(--surface-2);
-		border: 1px solid var(--border-visible);
+		background: rgba(20, 30, 50, 0.8);
+		border: 1px solid rgba(120, 160, 255, 0.3);
 		border-radius: var(--radius-md);
-		color: var(--text-primary);
+		color: rgba(180, 200, 255, 0.9);
 		cursor: pointer;
+		transition: all 0.3s ease;
+	}
+
+	.error-overlay button:hover {
+		background: rgba(30, 45, 70, 0.9);
+		border-color: rgba(120, 160, 255, 0.6);
 	}
 
 	.scroll-content {
+		position: relative;
+		z-index: 1;
 		min-height: 400vh;
 	}
 
+	/* Zones */
 	.zone {
 		min-height: 100vh;
+		padding: var(--space-12) var(--space-8);
 		position: relative;
-		padding: var(--space-8);
 	}
 
-	.zone-sky {
-		background: linear-gradient(180deg, var(--void-3) 0%, var(--void-1) 100%);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		min-height: 60vh;
-	}
-
-	.zone-surface {
-		background: linear-gradient(180deg, var(--void-2) 0%, var(--void-1) 100%);
-		min-height: 40vh;
-	}
-
-	.zone-shallow {
-		background: linear-gradient(180deg, var(--void-1) 0%, var(--void-0) 100%);
-		min-height: 50vh;
-	}
-
-	.zone-mid {
-		background: var(--void-0);
-		min-height: 150vh;
-	}
-
-	.zone-deep {
-		background: linear-gradient(180deg, var(--void-0) 0%, #030508 100%);
-		min-height: 80vh;
-	}
-
-	.zone-floor {
-		background: linear-gradient(180deg, #030508 0%, #010203 100%);
-		min-height: 60vh;
-		display: flex;
-		align-items: center;
-		justify-content: center;
+	.zone-header {
+		max-width: 1200px;
+		margin: 0 auto var(--space-8);
+		text-align: center;
 	}
 
 	.zone-label {
-		position: absolute;
-		top: var(--space-4);
-		left: var(--space-4);
 		font-family: var(--font-mono);
 		font-size: var(--text-xs);
 		text-transform: uppercase;
-		letter-spacing: var(--tracking-wide);
-		color: var(--text-ghost);
-		z-index: 5;
+		letter-spacing: 0.3em;
+		color: rgba(120, 160, 255, 0.5);
+		margin-bottom: var(--space-2);
+	}
+
+	.zone-desc {
+		font-size: var(--text-sm);
+		color: rgba(180, 200, 255, 0.4);
 	}
 
 	/* Input zone */
 	.input-zone {
-		width: 100%;
 		max-width: 600px;
-		text-align: center;
-	}
-
-	.input-label {
-		font-size: var(--text-lg);
-		color: var(--text-secondary);
-		margin-bottom: var(--space-4);
-	}
-
-	.input-wrapper {
+		margin: 0 auto;
 		position: relative;
 	}
 
-	.input-wrapper textarea {
+	.input-zone textarea {
 		width: 100%;
 		padding: var(--space-4);
-		background: var(--surface-1);
-		border: 1px solid var(--border-subtle);
+		background: rgba(10, 15, 30, 0.6);
+		border: 1px solid rgba(120, 160, 255, 0.2);
 		border-radius: var(--radius-lg);
-		color: var(--text-primary);
+		color: rgba(200, 220, 255, 0.9);
 		font-family: var(--font-sans);
 		font-size: var(--text-base);
 		resize: none;
-		transition: all var(--duration-fast) var(--ease-water);
+		transition: all 0.3s ease;
+		backdrop-filter: blur(10px);
 	}
 
-	.input-wrapper textarea:focus {
+	.input-zone textarea:focus {
 		outline: none;
-		border-color: var(--glow-cyan);
-		box-shadow: 0 0 20px rgba(92, 207, 230, 0.1);
+		border-color: rgba(120, 160, 255, 0.5);
+		box-shadow: 0 0 30px rgba(120, 160, 255, 0.15);
+	}
+
+	.input-zone textarea::placeholder {
+		color: rgba(120, 160, 255, 0.3);
 	}
 
 	.submit-btn {
@@ -473,318 +552,334 @@
 		bottom: var(--space-2);
 		right: var(--space-2);
 		padding: var(--space-2) var(--space-4);
-		background: var(--glow-cyan);
-		border: none;
+		background: rgba(80, 120, 200, 0.4);
+		border: 1px solid rgba(120, 160, 255, 0.4);
 		border-radius: var(--radius-md);
-		color: var(--void-0);
+		color: rgba(220, 230, 255, 0.9);
 		font-size: var(--text-sm);
 		font-weight: 500;
 		cursor: pointer;
-		transition: all var(--duration-fast) var(--ease-water);
+		transition: all 0.3s ease;
+		backdrop-filter: blur(10px);
 	}
 
 	.submit-btn:hover {
-		background: var(--glow-teal);
+		background: rgba(100, 140, 220, 0.5);
+		border-color: rgba(140, 180, 255, 0.6);
 		transform: translateY(-1px);
 	}
 
-	/* Outputs and particles */
-	.outputs-layer,
-	.currents-layer {
-		position: relative;
-		width: 100%;
-		height: 100%;
+	/* Items grid */
+	.items-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		gap: var(--space-4);
+		max-width: 1200px;
+		margin: 0 auto;
 	}
 
-	.output-item {
-		position: absolute;
-		padding: var(--space-2) var(--space-3);
-		background: rgba(8, 11, 16, 0.6);
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-md);
-		color: var(--text-secondary);
-		font-size: var(--text-sm);
-		cursor: pointer;
-		transition: all var(--duration-fast) var(--ease-water);
-		backdrop-filter: blur(4px);
+	.items-grid.memories {
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		gap: var(--space-3);
 	}
 
-	.output-item:hover,
-	.output-item.selected {
-		border-color: var(--glow-cyan);
-		color: var(--text-primary);
-		transform: scale(1.05);
+	.subsection {
+		margin-bottom: var(--space-8);
 	}
 
-	.output-label {
-		display: block;
-		font-weight: 500;
-	}
-
-	.output-type {
-		display: block;
+	.subsection-label {
 		font-size: var(--text-xs);
-		color: var(--text-ghost);
-		margin-top: var(--space-1);
-	}
-
-	/* Lily pads */
-	.lily-pad {
-		background: rgba(65, 181, 160, 0.2);
-		border-color: var(--glow-teal);
-	}
-
-	/* Algae */
-	.algae {
-		background: rgba(92, 207, 230, 0.15);
-		border-color: var(--glow-cyan);
-	}
-
-	.algae-glow {
-		display: block;
-		width: 8px;
-		height: 8px;
-		background: var(--glow-cyan);
-		border-radius: 50%;
-		margin: 0 auto var(--space-1);
-		animation: pulse-glow 2s var(--ease-water) infinite;
-	}
-
-	/* Ink clouds */
-	.ink-cloud {
-		background: rgba(232, 90, 90, 0.1);
-		border-color: var(--glow-coral);
-		pointer-events: none;
-	}
-
-	.ink-diffusion {
-		position: absolute;
-		inset: -20px;
-		background: radial-gradient(circle, rgba(232, 90, 90, 0.2) 0%, transparent 70%);
-		border-radius: 50%;
-		animation: diffuse 4s var(--ease-water) infinite;
-	}
-
-	@keyframes diffuse {
-		0%, 100% { transform: scale(1); opacity: 0.3; }
-		50% { transform: scale(1.5); opacity: 0.1; }
-	}
-
-	/* Clay */
-	.clay {
-		background: rgba(160, 154, 140, 0.2);
-		border-color: var(--text-muted);
-	}
-
-	/* Currents */
-	.current {
-		position: absolute;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-1);
-	}
-
-	.current-flow {
-		width: 60px;
-		height: 60px;
-		border: 2px solid var(--glow-cyan);
-		border-radius: 50%;
-		opacity: 0.3;
-		animation: current-pulse 3s var(--ease-water) infinite;
-	}
-
-	@keyframes current-pulse {
-		0%, 100% { transform: scale(1); opacity: 0.3; }
-		50% { transform: scale(1.3); opacity: 0.1; }
-	}
-
-	.current-label {
-		font-size: var(--text-sm);
-		color: var(--text-secondary);
-	}
-
-	.current-count {
-		font-size: var(--text-xs);
-		color: var(--text-ghost);
-		font-family: var(--font-mono);
-	}
-
-	/* Water particles */
-	.water-particles {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-	}
-
-	.water-particle {
-		position: absolute;
-		width: 2px;
-		height: 2px;
-		background: rgba(92, 207, 230, 0.4);
-		border-radius: 50%;
-		animation: drift 8s var(--ease-water) infinite;
-	}
-
-	@keyframes drift {
-		0%, 100% { transform: translate(0, 0); }
-		25% { transform: translate(10px, -10px); }
-		50% { transform: translate(-5px, 10px); }
-		75% { transform: translate(-10px, -5px); }
-	}
-
-	/* Memory particles */
-	.memory-particle {
-		position: absolute;
-		width: 16px;
-		height: 16px;
-		border: none;
-		background: transparent;
-		cursor: pointer;
-		padding: 0;
-		animation: drift 10s var(--ease-water) infinite;
-		z-index: 2;
-	}
-
-	.particle-core {
-		position: absolute;
-		inset: 20%;
-		background: var(--glow-color);
-		border-radius: 50%;
-		opacity: 0.8;
-		transition: all var(--duration-fast) var(--ease-water);
-	}
-
-	.particle-glow {
-		position: absolute;
-		inset: 0;
-		background: radial-gradient(circle, var(--glow-color) 0%, transparent 70%);
-		opacity: 0.3;
-		border-radius: 50%;
-		animation: pulse-glow 3s var(--ease-water) infinite;
-	}
-
-	.memory-particle:hover .particle-core,
-	.memory-particle.selected .particle-core {
-		transform: scale(1.5);
-		opacity: 1;
-	}
-
-	.memory-particle:hover .particle-glow,
-	.memory-particle.selected .particle-glow {
-		opacity: 0.6;
-		transform: scale(2);
-	}
-
-	.memory-particle.high-toxicity .particle-core {
-		animation: pulse-danger 2s var(--ease-water) infinite;
-	}
-
-	@keyframes pulse-danger {
-		0%, 100% { opacity: 0.8; }
-		50% { opacity: 1; filter: brightness(1.3); }
-	}
-
-	/* Sediment */
-	.sediment-layer {
+		text-transform: uppercase;
+		letter-spacing: 0.2em;
+		color: rgba(120, 160, 255, 0.4);
+		margin-bottom: var(--space-4);
 		text-align: center;
 	}
 
-	.sediment-text {
+	/* Item cards */
+	.item-card {
+		position: relative;
+		padding: var(--space-4);
+		background: rgba(10, 15, 30, 0.4);
+		border: 1px solid rgba(120, 160, 255, 0.15);
+		border-radius: var(--radius-lg);
+		cursor: pointer;
+		transition: all 0.3s ease;
+		backdrop-filter: blur(8px);
+		text-align: center;
+	}
+
+	.item-card:hover {
+		background: rgba(15, 25, 45, 0.6);
+		border-color: rgba(120, 160, 255, 0.4);
+		transform: translateY(-2px);
+	}
+
+	.item-card.selected {
+		background: rgba(20, 35, 60, 0.7);
+		border-color: rgba(140, 180, 255, 0.6);
+		box-shadow: 0 0 20px rgba(120, 160, 255, 0.2);
+	}
+
+	.item-glow {
+		position: absolute;
+		inset: -10px;
+		background: radial-gradient(circle, rgba(120, 160, 255, 0.1), transparent 70%);
+		opacity: 0;
+		transition: opacity 0.3s ease;
+		pointer-events: none;
+	}
+
+	.item-card:hover .item-glow {
+		opacity: 1;
+	}
+
+	.item-label {
 		font-size: var(--text-sm);
-		color: var(--text-ghost);
+		font-weight: 500;
+		color: rgba(200, 220, 255, 0.9);
+		margin-bottom: var(--space-2);
+	}
+
+	.item-meta {
+		font-size: var(--text-xs);
+		color: rgba(120, 160, 255, 0.5);
 		font-family: var(--font-mono);
 	}
 
-	/* Fixed UI */
-	.zone-indicator {
+	/* Type-specific styling */
+	.item-card.medicine {
+		border-color: rgba(100, 200, 180, 0.2);
+	}
+
+	.item-card.medicine:hover {
+		border-color: rgba(100, 200, 180, 0.4);
+	}
+
+	.item-card.fuel {
+		border-color: rgba(120, 180, 255, 0.2);
+	}
+
+	.item-card.fuel:hover {
+		border-color: rgba(120, 180, 255, 0.4);
+	}
+
+	.item-card.material {
+		border-color: rgba(160, 140, 200, 0.2);
+	}
+
+	.item-card.material:hover {
+		border-color: rgba(160, 140, 200, 0.4);
+	}
+
+	.item-card.toxin {
+		border-color: rgba(200, 100, 120, 0.2);
+	}
+
+	.item-card.toxin:hover {
+		border-color: rgba(200, 100, 120, 0.4);
+	}
+
+	.item-card.memory.high-toxicity {
+		border-color: rgba(200, 100, 120, 0.3);
+	}
+
+	.memory-particle-glow {
+		width: 6px;
+		height: 6px;
+		background: rgba(120, 180, 255, 0.6);
+		border-radius: 50%;
+		margin: 0 auto var(--space-2);
+		animation: cosmic-pulse 2s ease-in-out infinite;
+	}
+
+	/* Current rings */
+	.current-ring {
+		width: 40px;
+		height: 40px;
+		border: 2px solid rgba(120, 160, 255, 0.3);
+		border-radius: 50%;
+		margin: 0 auto var(--space-2);
+		animation: ring-pulse 3s ease-in-out infinite;
+	}
+
+	@keyframes ring-pulse {
+		0%, 100% { transform: scale(1); opacity: 0.3; }
+		50% { transform: scale(1.2); opacity: 0.6; }
+	}
+
+	/* Floor stats */
+	.floor-stats {
+		text-align: center;
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+		color: rgba(120, 160, 255, 0.4);
+	}
+
+	.floor-stats div {
+		margin-bottom: var(--space-2);
+	}
+
+	/* HUD */
+	.hud {
 		position: fixed;
-		left: var(--space-4);
-		top: 50%;
-		transform: translateY(-50%);
+		inset: var(--space-4);
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		pointer-events: none;
 		z-index: 50;
+	}
+
+	.hud-left,
+	.hud-right {
+		pointer-events: auto;
+	}
+
+	.zone-indicator {
+		padding: var(--space-3);
+		background: rgba(10, 15, 30, 0.8);
+		border: 1px solid rgba(120, 160, 255, 0.2);
+		border-radius: var(--radius-md);
+		backdrop-filter: blur(10px);
+	}
+
+	.zone-name {
+		display: block;
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		text-transform: uppercase;
+		letter-spacing: 0.2em;
+		color: rgba(140, 180, 255, 0.8);
+		margin-bottom: var(--space-1);
+	}
+
+	.depth-pct {
+		display: block;
+		font-family: var(--font-mono);
+		font-size: var(--text-lg);
+		color: rgba(180, 200, 255, 0.6);
+	}
+
+	.hud-btn {
+		padding: var(--space-2) var(--space-3);
+		background: rgba(10, 15, 30, 0.8);
+		border: 1px solid rgba(120, 160, 255, 0.2);
+		border-radius: var(--radius-md);
+		color: rgba(180, 200, 255, 0.7);
+		cursor: pointer;
+		transition: all 0.3s ease;
+		backdrop-filter: blur(10px);
+	}
+
+	.hud-btn:hover {
+		background: rgba(15, 25, 45, 0.9);
+		border-color: rgba(120, 160, 255, 0.4);
+	}
+
+	/* Search panel */
+	.search-panel {
+		position: fixed;
+		top: var(--space-20);
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 60;
+		width: 90%;
+		max-width: 500px;
+	}
+
+	.search-input {
+		width: 100%;
+		padding: var(--space-3) var(--space-4);
+		background: rgba(10, 15, 30, 0.95);
+		border: 1px solid rgba(120, 160, 255, 0.3);
+		border-radius: var(--radius-lg);
+		color: rgba(200, 220, 255, 0.9);
+		font-size: var(--text-base);
+		backdrop-filter: blur(15px);
+	}
+
+	.search-input:focus {
+		outline: none;
+		border-color: rgba(140, 180, 255, 0.5);
+		box-shadow: 0 0 30px rgba(120, 160, 255, 0.2);
+	}
+
+	/* Detail panel */
+	.detail-panel {
+		position: fixed;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		width: 400px;
+		background: rgba(5, 10, 20, 0.95);
+		border-left: 1px solid rgba(120, 160, 255, 0.2);
+		z-index: 70;
+		overflow-y: auto;
+		backdrop-filter: blur(20px);
+		animation: slide-in 0.3s ease-out;
+	}
+
+	@keyframes slide-in {
+		from { transform: translateX(100%); }
+		to { transform: translateX(0); }
+	}
+
+	.detail-close {
+		position: absolute;
+		top: var(--space-4);
+		right: var(--space-4);
+		width: 32px;
+		height: 32px;
+		background: rgba(20, 30, 50, 0.6);
+		border: 1px solid rgba(120, 160, 255, 0.2);
+		border-radius: 50%;
+		color: rgba(180, 200, 255, 0.7);
+		cursor: pointer;
+		transition: all 0.3s ease;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.detail-close:hover {
+		background: rgba(30, 45, 70, 0.8);
+		border-color: rgba(120, 160, 255, 0.4);
+	}
+
+	.detail-content {
+		padding: var(--space-8) var(--space-6);
+	}
+
+	.detail-header {
+		margin-bottom: var(--space-6);
+	}
+
+	.detail-header h3 {
+		font-size: var(--text-xl);
+		color: rgba(200, 220, 255, 0.9);
+		margin-bottom: var(--space-2);
+	}
+
+	.detail-date,
+	.detail-type {
+		font-size: var(--text-sm);
+		color: rgba(120, 160, 255, 0.6);
+		font-family: var(--font-mono);
+	}
+
+	.detail-body {
+		margin-bottom: var(--space-6);
+		line-height: 1.6;
+		color: rgba(180, 200, 255, 0.8);
+	}
+
+	.detail-meta {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-2);
-	}
-
-	.current-zone,
-	.depth-value {
-		font-family: var(--font-mono);
 		font-size: var(--text-sm);
-		padding: var(--space-2) var(--space-3);
-		background: rgba(8, 11, 16, 0.8);
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-sm);
-		backdrop-filter: blur(8px);
-	}
-
-	.current-zone {
-		text-transform: uppercase;
-		color: var(--glow-cyan);
-	}
-
-	.depth-value {
-		color: var(--text-secondary);
-	}
-
-	.stats-bar {
-		position: fixed;
-		top: var(--space-4);
-		left: var(--space-4);
-		display: flex;
-		gap: var(--space-3);
-		z-index: 50;
-	}
-
-	.stats-bar span {
+		color: rgba(120, 160, 255, 0.5);
 		font-family: var(--font-mono);
-		font-size: var(--text-xs);
-		padding: var(--space-1) var(--space-2);
-		background: rgba(8, 11, 16, 0.6);
-		border-radius: var(--radius-sm);
-		color: var(--text-ghost);
-		backdrop-filter: blur(4px);
-	}
-
-	/* Search overlay */
-	.search-overlay {
-		position: fixed;
-		top: var(--space-4);
-		right: var(--space-4);
-		display: flex;
-		gap: var(--space-2);
-		z-index: 50;
-	}
-
-	.search-overlay input {
-		padding: var(--space-2) var(--space-3);
-		background: rgba(8, 11, 16, 0.9);
-		border: 1px solid var(--glow-cyan);
-		border-radius: var(--radius-md);
-		color: var(--text-primary);
-		font-size: var(--text-sm);
-		min-width: 250px;
-		backdrop-filter: blur(8px);
-	}
-
-	.search-overlay input:focus {
-		outline: none;
-		box-shadow: 0 0 20px rgba(92, 207, 230, 0.2);
-	}
-
-	.search-overlay button {
-		padding: var(--space-2) var(--space-3);
-		background: rgba(8, 11, 16, 0.9);
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-md);
-		color: var(--text-secondary);
-		cursor: pointer;
-		backdrop-filter: blur(8px);
-	}
-
-	.search-overlay button:hover {
-		border-color: var(--glow-coral);
-		color: var(--glow-coral);
 	}
 </style>

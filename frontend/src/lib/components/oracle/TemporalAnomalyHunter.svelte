@@ -90,8 +90,8 @@
 
 <div class="temporal-hunter">
   <div class="hunter-controls">
-    <h3 class="section-title">Temporal Landscape</h3>
-    <p class="section-desc">Click a month to investigate. Highlighted cells indicate gaps.</p>
+    <p class="mystical-intro">✦ The river of time reveals its voids ✦</p>
+    <p class="section-desc">Select a moment to peer into the darkness between memories</p>
   </div>
 
   <!-- Calendar Heatmap -->
@@ -242,19 +242,22 @@
   }
 
   .hunter-controls {
-    margin-bottom: var(--space-2);
+    margin-bottom: var(--space-4);
+    text-align: center;
   }
 
-  .section-title {
-    font-size: var(--text-base);
-    font-weight: 500;
-    color: var(--text-primary);
+  .mystical-intro {
+    font-size: var(--text-lg);
+    color: var(--glow-coral);
     margin: 0 0 var(--space-2);
+    letter-spacing: var(--tracking-wide);
+    text-shadow: 0 0 12px var(--glow-coral);
   }
 
   .section-desc {
     font-size: var(--text-sm);
     color: var(--text-muted);
+    font-style: italic;
     margin: 0;
   }
 
