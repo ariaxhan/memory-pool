@@ -37,7 +37,6 @@
     stopPolling();
   });
 
-  // Watch for job completion to advance step
   $effect(() => {
     if ($isComplete && step === 'processing') {
       step = 'review';
@@ -90,18 +89,12 @@
   }
 </script>
 
-<div class="vision-page animate-fade-in">
-  <header class="page-header">
-    <div class="header-content">
-      <h1>Visual Memory Synthesizer</h1>
-      <p class="subtitle">Transform images into queryable memory matter</p>
-    </div>
-    {#if step !== 'upload'}
-      <button class="reset-btn" onclick={handleReset} type="button">
-        Start Over
-      </button>
-    {/if}
-  </header>
+<div class="vision-process">
+  {#if step !== 'upload'}
+    <button class="reset-btn" onclick={handleReset} type="button">
+      Start Over
+    </button>
+  {/if}
 
   {#if $visionError}
     <div class="error-message">
@@ -230,7 +223,7 @@
           <div class="action-bar">
             {#if !$hasSynthesis}
               <button
-                class="synthesis-btn secondary"
+                class="synthesis-btn"
                 onclick={handleRunSynthesis}
                 disabled={synthesizing}
                 type="button"
@@ -305,33 +298,14 @@
 </div>
 
 <style>
-  .vision-page {
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: var(--space-6);
-    flex-wrap: wrap;
-    gap: var(--space-4);
-  }
-
-  .header-content h1 {
-    font-size: var(--text-2xl);
-    color: var(--text-primary);
-    margin: 0 0 var(--space-2) 0;
-  }
-
-  .subtitle {
-    font-size: var(--text-sm);
-    color: var(--text-muted);
-    margin: 0;
+  .vision-process {
+    position: relative;
   }
 
   .reset-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
     padding: var(--space-2) var(--space-4);
     background: transparent;
     border: 1px solid var(--border-visible);
@@ -706,3 +680,4 @@
     }
   }
 </style>
+

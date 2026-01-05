@@ -11,10 +11,7 @@
   let importResult = $state<{ imported: number; errors: any[] } | null>(null);
   let showSuccess = $state(false);
 
-  // Computed: only actual errors block import, not warnings
   const blockingErrors = $derived(validationErrors.filter(e => e.severity !== 'warning'));
-  
-  // Computed: count of valid rows that will actually be imported
   const validRowCount = $derived(parsedData.filter(row => !row._invalidTimestamp).length);
 
   async function handleFileLoad(content: string) {
@@ -33,7 +30,6 @@
 
     isImporting = true;
     try {
-      // Filter out rows with invalid timestamps before importing
       const validRows = parsedData.filter(row => !row._invalidTimestamp);
       
       const result = await importMatter(validRows);
@@ -41,7 +37,6 @@
 
       if (result.errors.length === 0) {
         showSuccess = true;
-        // Reset after success animation
         setTimeout(() => {
           parsedData = [];
           validationErrors = [];
@@ -63,88 +58,66 @@
   }
 </script>
 
-<div class="import-page animate-fade-in">
-  <header class="page-header">
-    <h1>Import</h1>
-    <p class="muted">Feed memory matter into the pool</p>
-  </header>
+<div class="csv-import">
+  <div class="drop-section">
+    <DropZone onFileLoad={handleFileLoad} {showSuccess} />
 
-  <div class="import-layout">
-    <!-- Drop zone section -->
-    <section class="drop-section">
-      <DropZone onFileLoad={handleFileLoad} {showSuccess} />
-
-      <div class="format-hint surface p-4">
-        <h4>Expected CSV Format</h4>
-        <code class="mono">
-          timestamp_actual, source_type, raw, layers, tags, toxicity, nutrient_density
-        </code>
-        <p class="muted mt-2">
-          Optional: timestamp_confidence, source_date, decay_state, pool_reaction, linked_matter
-        </p>
-      </div>
-    </section>
-
-    <!-- Preview section -->
-    {#if parsedData.length > 0}
-      <section class="preview-section animate-fade-in-up">
-        <div class="preview-header">
-          <h3>Preview</h3>
-          <span class="mono">{parsedData.length} rows</span>
-        </div>
-
-        {#if validationErrors.length > 0}
-          <ValidationErrors errors={validationErrors} />
-        {/if}
-
-        <CsvPreview rows={parsedData} errors={validationErrors} />
-
-        <div class="import-actions">
-          <button class="clear-button" onclick={handleClear}>
-            Clear
-          </button>
-          <button
-            class="import-button"
-            onclick={handleImport}
-            disabled={blockingErrors.length > 0 || isImporting}
-          >
-            {#if isImporting}
-              <span class="button-spinner"></span>
-              Importing...
-            {:else}
-              Import {validRowCount} {validRowCount !== parsedData.length ? `of ${parsedData.length}` : ''} entries
-            {/if}
-          </button>
-        </div>
-
-        {#if importResult && importResult.errors.length > 0}
-          <div class="import-errors surface p-4 mt-4">
-            <h4 class="error-title">Import Errors</h4>
-            {#each importResult.errors as error}
-              <p class="error-item mono">Row {error.row}: {error.error}</p>
-            {/each}
-          </div>
-        {/if}
-      </section>
-    {/if}
+    <div class="format-hint">
+      <h4>Expected CSV Format</h4>
+      <code class="mono">
+        timestamp_actual, source_type, raw, layers, tags, toxicity, nutrient_density
+      </code>
+      <p class="muted">
+        Optional: timestamp_confidence, source_date, decay_state, pool_reaction, linked_matter
+      </p>
+    </div>
   </div>
+
+  {#if parsedData.length > 0}
+    <div class="preview-section animate-fade-in-up">
+      <div class="preview-header">
+        <h3>Preview</h3>
+        <span class="mono">{parsedData.length} rows</span>
+      </div>
+
+      {#if validationErrors.length > 0}
+        <ValidationErrors errors={validationErrors} />
+      {/if}
+
+      <CsvPreview rows={parsedData} errors={validationErrors} />
+
+      <div class="import-actions">
+        <button class="clear-button" onclick={handleClear}>
+          Clear
+        </button>
+        <button
+          class="import-button"
+          onclick={handleImport}
+          disabled={blockingErrors.length > 0 || isImporting}
+        >
+          {#if isImporting}
+            <span class="button-spinner"></span>
+            Importing...
+          {:else}
+            Import {validRowCount} {validRowCount !== parsedData.length ? `of ${parsedData.length}` : ''} entries
+          {/if}
+        </button>
+      </div>
+
+      {#if importResult && importResult.errors.length > 0}
+        <div class="import-errors">
+          <h4 class="error-title">Import Errors</h4>
+          {#each importResult.errors as error}
+            <p class="error-item mono">Row {error.row}: {error.error}</p>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <style>
-  .import-page {
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    margin-bottom: var(--space-8);
-  }
-
-  .page-header h1 {
-    margin-bottom: var(--space-2);
-  }
-
-  .import-layout {
+  .csv-import {
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
@@ -158,18 +131,33 @@
 
   .format-hint {
     max-width: 600px;
+    padding: var(--space-4);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
   }
 
   .format-hint h4 {
     font-size: var(--text-sm);
     font-weight: 500;
     color: var(--text-secondary);
-    margin-bottom: var(--space-2);
+    margin: 0 0 var(--space-2) 0;
   }
 
   .format-hint code {
+    display: block;
     font-size: var(--text-xs);
     color: var(--glow-amber);
+    padding: var(--space-2);
+    background: var(--void-2);
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--space-2);
+  }
+
+  .format-hint .muted {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
   }
 
   .preview-section {
@@ -186,6 +174,8 @@
 
   .preview-header h3 {
     font-size: var(--text-lg);
+    margin: 0;
+    color: var(--text-primary);
   }
 
   .import-actions {
@@ -247,19 +237,22 @@
   }
 
   .import-errors {
+    padding: var(--space-4);
     background: rgba(232, 90, 90, 0.1);
-    border-color: var(--glow-coral);
+    border: 1px solid var(--glow-coral);
+    border-radius: var(--radius-md);
   }
 
   .error-title {
     font-size: var(--text-sm);
     color: var(--glow-coral);
-    margin-bottom: var(--space-2);
+    margin: 0 0 var(--space-2) 0;
   }
 
   .error-item {
     font-size: var(--text-xs);
     color: var(--text-secondary);
-    margin-bottom: var(--space-1);
+    margin: 0 0 var(--space-1) 0;
   }
 </style>
+

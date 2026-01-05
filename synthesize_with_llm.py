@@ -3,6 +3,7 @@
 Synthesis Pool Bacteria - LLM-powered synthesis generation.
 
 The bacteria metabolizes memory matter into synthesis outputs using local Ollama.
+Also handles person extraction and auto-tagging during synthesis.
 """
 
 import json
@@ -17,6 +18,42 @@ from llm.prompts.synthesis import synthesis_prompt
 
 
 DATA_DIR = Path(__file__).parent / "data"
+
+
+def update_matter_with_people(matter_ids: list[str], people: list[str]) -> None:
+    """Update memory matter tags with extracted people names."""
+    if not people:
+        return
+
+    try:
+        matter_file = DATA_DIR / "memory_matter.csv"
+        df = pd.read_csv(matter_file)
+
+        for matter_id in matter_ids:
+            idx = df[df['id'] == matter_id].index
+            if len(idx) == 0:
+                continue
+
+            # Get current tags
+            current_tags = str(df.loc[idx[0], 'tags']) if pd.notna(df.loc[idx[0], 'tags']) else ''
+            current_tags_list = [t.strip() for t in current_tags.split(',') if t.strip()]
+
+            # Add new people if not already present
+            updated = False
+            for person in people:
+                person = person.strip()
+                if person and person.lower() not in [t.lower() for t in current_tags_list]:
+                    current_tags_list.append(person)
+                    updated = True
+
+            if updated:
+                df.loc[idx[0], 'tags'] = ','.join(current_tags_list)
+
+        df.to_csv(matter_file, index=False)
+        print(f"[bacteria] Updated tags for {len(matter_ids)} memories with people: {people}")
+
+    except Exception as e:
+        print(f"[bacteria] Failed to update matter tags: {e}")
 
 
 def synthesize_matter(matter_ids: list[str]) -> dict:
@@ -76,6 +113,15 @@ def synthesize_matter(matter_ids: list[str]) -> dict:
         required = ["type", "concentration", "label", "description", "application"]
         if not all(k in synthesis for k in required):
             raise ValueError(f"Missing required fields. Got: {synthesis.keys()}")
+
+        # Extract and process people if present
+        people = synthesis.pop("people", [])
+        if people and isinstance(people, list):
+            # Filter out empty strings and normalize
+            people = [p.strip() for p in people if p and isinstance(p, str) and p.strip()]
+            if people:
+                # Update source memories with extracted people
+                update_matter_with_people(matter_ids, people)
 
         # Add metadata
         synthesis["derived_from"] = "|".join(matter_ids)

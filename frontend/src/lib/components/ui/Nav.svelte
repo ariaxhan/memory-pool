@@ -4,19 +4,11 @@
   const navItems = [
     { path: '/', label: 'Observe', icon: '◉', description: 'Pool state' },
     { path: '/handbook', label: 'Handbook', icon: '◖', description: 'Learn the system' },
-    { path: '/ingest', label: 'Ingest', icon: '◍', description: 'Raw text parsing' },
+    { path: '/substrate', label: 'Substrate', icon: '◍', description: 'Raw input' },
+    { path: '/flow', label: 'Flow', icon: '◈', description: 'Matter & synthesis' },
+    { path: '/analysis', label: 'Analysis', icon: '◆', description: 'Patterns & insights' },
     { path: '/chat', label: 'Chat', icon: '◌', description: 'Memory companion' },
     { path: '/oracle', label: 'Oracle', icon: '◎', description: 'Deep analysis' },
-    { path: '/pool-states', label: 'History', icon: '◫', description: 'Pool evolution' },
-    { path: '/matter', label: 'Matter', icon: '◈', description: 'Memory matter' },
-    { path: '/synthesize', label: 'Synthesize', icon: '◇', description: 'Outputs' },
-    { path: '/bacteria', label: 'Bacteria', icon: '◐', description: 'Auto-synthesis' },
-    { path: '/insights', label: 'Insights', icon: '◆', description: 'Analysis history' },
-    { path: '/visualize', label: 'Visualize', icon: '◑', description: 'Charts' },
-    { path: '/predict', label: 'Predict', icon: '◬', description: 'ML predictions' },
-    { path: '/vision', label: 'Vision', icon: '▣', description: 'Image synthesis' },
-    { path: '/import', label: 'Import', icon: '↓', description: 'Feed data' },
-    { path: '/spotify', label: 'Sonic', icon: '♪', description: 'Listening analysis' },
     { path: '/settings', label: 'Settings', icon: '◧', description: 'Configuration' },
   ];
 

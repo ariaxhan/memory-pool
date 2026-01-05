@@ -21,6 +21,10 @@
 		"vite": "^7.2.6"
 	},
 	"dependencies": {
-		"plotly.js-dist-min": "^3.3.1"
+		"@threlte/core": "^8.3.1",
+		"@threlte/extras": "^9.7.1",
+		"@types/three": "^0.182.0",
+		"plotly.js-dist-min": "^3.3.1",
+		"three": "^0.182.0"
 	}
 }

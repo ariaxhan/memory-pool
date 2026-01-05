@@ -46,8 +46,11 @@ Required JSON format (respond with ONLY this, nothing else):
   "concentration": 1-5,
   "label": "Short name (max 50 chars)",
   "description": "What this synthesis is",
-  "application": "What it's for / how to use it"
+  "application": "What it's for / how to use it",
+  "people": ["names", "of", "people", "mentioned"]
 }
+
+IMPORTANT: The "people" field should contain first names of any people mentioned or referenced in the memories. If none, use empty array [].
 
 Remember: Output ONLY the JSON object above. No other text."""
 

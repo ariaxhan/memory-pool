@@ -477,3 +477,61 @@ h4 { font-size: var(--text-lg); }
   fill: transparent !important;
   stroke: transparent !important;
 }
+
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   SECRETS — If you're reading this, you're curious. That's good.
+   The pool rewards those who look deeper.
+
+   Try these:
+   - Type "pool" anywhere
+   - Type "matrix" anywhere
+   - Type "void" anywhere
+   - The Konami code still works
+   - Visit at midnight
+   - Visit at 3 AM
+   - Ctrl+Shift+D for dive cursor
+   - Ctrl+Shift+A for ancient cursor
+   - Spend 5 minutes here
+   - Spend 30 minutes here
+   - Visit all four views (W, A, S, D)
+   - Right-click 5 times quickly
+
+   There are more. Keep exploring.
+
+   "The water remembers."
+   ───────────────────────────────────────────────────────────────────────────── */
+
+.secret-found {
+  animation: secret-reveal 2s var(--ease-water) forwards;
+}
+
+@keyframes secret-reveal {
+  0% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(2) hue-rotate(180deg);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+/* Hidden class - finding this is itself an easter egg */
+.the-pool-remembers {
+  /*
+     You found me.
+
+     The synthesis pool was built to help process memories.
+     Memories of joy, pain, growth, loss.
+     The pool doesn't judge. It processes.
+
+     What you feed it becomes part of you.
+     What you synthesize becomes wisdom.
+
+     Keep diving.
+
+     - The Architect
+  */
+}

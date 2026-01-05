@@ -36,20 +36,18 @@
     new_patterns: string[];
   }
 
-  // State
+  type Stage = 'input' | 'analyzing' | 'context' | 'parsing' | 'preview' | 'saving' | 'done';
+
   let rawText = $state('');
   let sourceHint = $state<string>('');
   let dateHint = $state<string>('');
-  let stage = $state<'input' | 'analyzing' | 'context' | 'parsing' | 'preview' | 'saving' | 'done'>('input');
+  let stage = $state<Stage>('input');
   let error = $state<string | null>(null);
   let isAvailable = $state(true);
   let statusMessage = $state('');
 
-  // Analysis results
   let contextMemories = $state<ContextMemory[]>([]);
   let contextCollapsed = $state(false);
-
-  // Parse results
   let entries = $state<MemoryEntry[]>([]);
   let patternAnalysis = $state<PatternAnalysis>({
     reinforcement: [],
@@ -57,8 +55,6 @@
     evolution: [],
     new_patterns: []
   });
-
-  // Save results
   let savedIds = $state<string[]>([]);
   let saveErrors = $state<Array<{ index: number; error: string }>>([]);
 
@@ -182,33 +178,14 @@
     error = null;
     stage = 'input';
   }
-
-  function handleIngestMore() {
-    rawText = '';
-    sourceHint = '';
-    dateHint = '';
-    contextMemories = [];
-    entries = [];
-    patternAnalysis = { reinforcement: [], contradiction: [], evolution: [], new_patterns: [] };
-    savedIds = [];
-    saveErrors = [];
-    error = null;
-    stage = 'input';
-  }
 </script>
 
-<div class="ingest-page animate-fade-in">
-  <header class="page-header">
-    <div>
-      <h1>Ingest</h1>
-      <p class="muted">Raw text parsing with context awareness</p>
-    </div>
-    {#if stage !== 'input'}
-      <button class="btn-secondary" onclick={handleReset}>
-        Start Over
-      </button>
-    {/if}
-  </header>
+<div class="text-ingest">
+  {#if stage !== 'input' && stage !== 'done'}
+    <button class="reset-btn" onclick={handleReset}>
+      Start Over
+    </button>
+  {/if}
 
   {#if !isAvailable}
     <div class="status-warning">
@@ -222,7 +199,6 @@
     </div>
   {/if}
 
-  <!-- Stage: Input -->
   {#if stage === 'input'}
     <div class="input-section">
       <div class="input-main">
@@ -268,7 +244,6 @@
     </div>
   {/if}
 
-  <!-- Stage: Analyzing -->
   {#if stage === 'analyzing'}
     <div class="loading-section">
       <div class="loading-spinner"></div>
@@ -276,7 +251,6 @@
     </div>
   {/if}
 
-  <!-- Stage: Context -->
   {#if stage === 'context'}
     <div class="context-section">
       <ContextPreview
@@ -306,7 +280,6 @@
     </div>
   {/if}
 
-  <!-- Stage: Parsing -->
   {#if stage === 'parsing'}
     <div class="loading-section">
       <div class="loading-spinner"></div>
@@ -314,7 +287,6 @@
     </div>
   {/if}
 
-  <!-- Stage: Preview -->
   {#if stage === 'preview'}
     <div class="preview-section">
       <div class="preview-header">
@@ -356,7 +328,6 @@
     </div>
   {/if}
 
-  <!-- Stage: Saving -->
   {#if stage === 'saving'}
     <div class="loading-section">
       <div class="loading-spinner"></div>
@@ -364,7 +335,6 @@
     </div>
   {/if}
 
-  <!-- Stage: Done -->
   {#if stage === 'done'}
     <div class="done-section">
       <div class="success-icon">+</div>
@@ -391,7 +361,7 @@
       {/if}
 
       <div class="done-actions">
-        <button class="btn-primary" onclick={handleIngestMore}>
+        <button class="btn-primary" onclick={handleReset}>
           Ingest More
         </button>
         <a href="/matter" class="btn-secondary">
@@ -403,30 +373,27 @@
 </div>
 
 <style>
-  .ingest-page {
-    max-width: 900px;
-    margin: 0 auto;
-    padding: var(--space-6);
+  .text-ingest {
+    position: relative;
   }
 
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: var(--space-8);
-  }
-
-  .page-header h1 {
-    margin: 0;
-    font-size: var(--text-2xl);
-    font-weight: 500;
-    color: var(--text-primary);
-  }
-
-  .page-header .muted {
-    margin: var(--space-1) 0 0 0;
+  .reset-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
-    color: var(--text-muted);
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .reset-btn:hover {
+    background: var(--surface-2);
+    color: var(--text-primary);
   }
 
   .status-warning {
@@ -447,7 +414,6 @@
     margin-bottom: var(--space-6);
   }
 
-  /* Input Section */
   .input-section {
     display: flex;
     flex-direction: column;
@@ -533,7 +499,6 @@
     justify-content: flex-end;
   }
 
-  /* Loading Section */
   .loading-section {
     display: flex;
     flex-direction: column;
@@ -561,7 +526,6 @@
     font-size: var(--text-sm);
   }
 
-  /* Context Section */
   .context-section {
     display: flex;
     flex-direction: column;
@@ -585,7 +549,6 @@
     justify-content: space-between;
   }
 
-  /* Preview Section */
   .preview-section {
     display: flex;
     flex-direction: column;
@@ -625,7 +588,6 @@
     border-top: 1px solid var(--border-subtle);
   }
 
-  /* Done Section */
   .done-section {
     display: flex;
     flex-direction: column;
@@ -706,7 +668,6 @@
     gap: var(--space-4);
   }
 
-  /* Buttons */
   .btn-primary,
   .btn-secondary {
     padding: var(--space-3) var(--space-6);
@@ -747,3 +708,4 @@
     color: var(--text-primary);
   }
 </style>
+
