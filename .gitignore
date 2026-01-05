@@ -33,3 +33,9 @@ wheels/
 .DS_Store
 Thumbs.db
 
+# Personal data (not tracked - see data.example/ for schema)
+data/
+config/
+
+# Filter-repo artifacts
+mailmap.txt
