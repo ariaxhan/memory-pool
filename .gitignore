@@ -39,3 +39,31 @@ config/
 
 # Filter-repo artifacts
 mailmap.txt
+
+# Frontend build
+frontend/.svelte-kit/
+frontend/node_modules/
+frontend-pool/.svelte-kit/
+frontend-pool/node_modules/
+
+# Visualizations (generated)
+visualizations/
+
+# API venv
+api/venv/
+
+# Logs
+*.log
+logs/
+
+# Testing
+.hypothesis/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Models (generated)
+*.pkl
+
+# Experimental/oneshot projects
+frontend-pool-oneshot/
