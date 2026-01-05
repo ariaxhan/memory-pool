@@ -1,16 +1,26 @@
 /**
  * Data loading orchestration
  * Fetches all pool data and updates state
+ * Falls back to mock data when backend unavailable
  */
 
 import { api } from './client';
-import type { ApiMatter, ApiSynthesis, ApiPoolState, ApiPeopleResponse } from './types';
+import type { ApiMatter, ApiSynthesis, ApiPoolState, ApiPeopleResponse, MatterCreateRequest } from './types';
 import { transformMatter, transformSynthesis, transformPoolState } from './transforms';
 import { pool } from '$lib/state/pool.svelte';
+import { generateMockMemories, generateMockOutputs, generateMockHealth, generateMockPeople } from './mock';
+
+// Set to true to force mock data (development without backend)
+const FORCE_MOCK = false;
 
 export async function loadPoolData(): Promise<void> {
 	pool.loading = true;
 	pool.error = null;
+
+	if (FORCE_MOCK) {
+		await loadMockData();
+		return;
+	}
 
 	try {
 		// Fetch all data in parallel
@@ -51,23 +61,34 @@ export async function loadPoolData(): Promise<void> {
 			console.warn('Failed to load people:', peopleResult.reason);
 		}
 
-		// Check if all failed
+		// Check if all failed - fall back to mock
 		const allFailed = [matterResult, synthesisResult, poolStateResult, peopleResult].every(
 			(r) => r.status === 'rejected'
 		);
 
 		if (allFailed) {
-			const firstError =
-				matterResult.status === 'rejected' ? matterResult.reason : 'Unknown error';
-			pool.error = `Failed to connect to backend: ${firstError.message || firstError}`;
+			console.warn('All API calls failed, falling back to mock data');
+			await loadMockData();
 		}
 	} catch (e) {
 		const message = e instanceof Error ? e.message : 'Unknown error';
-		pool.error = `Failed to load pool data: ${message}`;
 		console.error('Pool data load error:', e);
+		console.warn('Falling back to mock data');
+		await loadMockData();
 	} finally {
 		pool.loading = false;
 	}
+}
+
+async function loadMockData(): Promise<void> {
+	// Simulate network delay for realistic feel
+	await new Promise((r) => setTimeout(r, 600));
+
+	pool.memories = generateMockMemories(40);
+	pool.outputs = generateMockOutputs(10);
+	pool.health = generateMockHealth();
+	pool.people = generateMockPeople();
+	pool.loading = false;
 }
 
 export async function refreshMatter(): Promise<void> {
@@ -94,5 +115,65 @@ export async function refreshHealth(): Promise<void> {
 		pool.health = transformPoolState(state);
 	} catch (e) {
 		console.error('Failed to refresh health:', e);
+	}
+}
+
+/**
+ * Feed a new memory to the pool
+ */
+export async function feedMemory(rawText: string): Promise<{ success: boolean; id?: string; error?: string }> {
+	try {
+		const today = new Date().toISOString().split('T')[0];
+		const payload: MatterCreateRequest = {
+			timestamp_actual: today,
+			timestamp_confidence: 'exact',
+			source_type: 'pool-feed',
+			raw: rawText,
+			layers: 'self',
+			tags: '',
+			toxicity: 0,
+			nutrient_density: 3,
+			decay_state: 'fresh'
+		};
+
+		const result = await api.post<ApiMatter>('/matter', payload);
+
+		// Add the new memory to the pool state
+		const newMemory = transformMatter(result, pool.memories.length);
+		pool.memories = [...pool.memories, newMemory];
+
+		return { success: true, id: result.id };
+	} catch (e) {
+		const message = e instanceof Error ? e.message : 'Failed to feed memory';
+		console.error('Feed memory error:', e);
+		return { success: false, error: message };
+	}
+}
+
+/**
+ * Ask the oracle a question
+ */
+export async function askOracle(
+	query: string,
+	mode: 'patterns' | 'temporal' | 'relational' = 'patterns'
+): Promise<{ success: boolean; response?: string; error?: string }> {
+	try {
+		// Try the chat endpoint which is more likely to work
+		const result = await api.post<{ response: string }>('/chat/query', {
+			message: query,
+			mode: mode
+		});
+
+		return { success: true, response: result.response };
+	} catch (e) {
+		// Fallback to insights endpoint
+		try {
+			const insights = await api.get<{ patterns: string }>('/pool/insights');
+			return { success: true, response: insights.patterns };
+		} catch (fallbackError) {
+			const message = e instanceof Error ? e.message : 'Failed to query oracle';
+			console.error('Oracle query error:', e);
+			return { success: false, error: message };
+		}
 	}
 }

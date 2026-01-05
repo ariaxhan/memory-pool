@@ -65,3 +65,53 @@ export interface ApiPeopleResponse {
 	people: string[];
 	aliases: Record<string, string>;
 }
+
+// Request body for POST /matter
+export interface MatterCreateRequest {
+	timestamp_actual: string;
+	timestamp_confidence?: TimestampConfidence;
+	source_type?: string;
+	raw: string;
+	layers: string;
+	tags: string;
+	toxicity: number;
+	nutrient_density: number;
+	decay_state?: DecayState;
+	name?: string;
+	pool_reaction?: string;
+	linked_matter?: string;
+}
+
+// Request body for POST /ingest/parse
+export interface IngestParseRequest {
+	raw_text: string;
+	source_type?: string;
+}
+
+// Response from POST /ingest/parse
+export interface IngestParseResponse {
+	entries: Array<{
+		timestamp_actual: string;
+		timestamp_confidence: TimestampConfidence;
+		raw: string;
+		layers: string;
+		tags: string;
+		toxicity: number;
+		nutrient_density: number;
+		context: string;
+	}>;
+	summary: string;
+}
+
+// Request body for oracle queries
+export interface OracleQueryRequest {
+	query: string;
+	mode?: 'patterns' | 'temporal' | 'relational';
+}
+
+// Response from oracle
+export interface OracleResponse {
+	response: string;
+	sources?: string[];
+	confidence?: number;
+}
