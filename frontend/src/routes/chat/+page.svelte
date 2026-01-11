@@ -4,6 +4,7 @@
   import ChatInput from '$lib/components/chat/ChatInput.svelte';
   import GuidedPrompts from '$lib/components/chat/GuidedPrompts.svelte';
   import ContextPanel from '$lib/components/chat/ContextPanel.svelte';
+  import AgentPanel from '$lib/components/agent/AgentPanel.svelte';
   import {
     chatMessages,
     chatLoading,
@@ -23,6 +24,9 @@
     toggleContextPanel,
     formatContextInfo
   } from '$lib/stores/chat';
+
+  type ChatMode = 'ollama' | 'claude';
+  let chatMode = $state<ChatMode>('ollama');
 
   let messagesContainer: HTMLDivElement;
 
@@ -61,9 +65,31 @@
   <header class="page-header">
     <div class="header-content">
       <h1>Memory Companion</h1>
-      <p class="subtitle">Converse with your memories - type / for commands, @ for context</p>
+      <p class="subtitle">
+        {#if chatMode === 'ollama'}
+          Converse with your memories - type / for commands, @ for context
+        {:else}
+          Claude Agent - full agentic capabilities with file and system access
+        {/if}
+      </p>
     </div>
     <div class="header-actions">
+      <div class="mode-toggle">
+        <button
+          class="mode-btn"
+          class:active={chatMode === 'ollama'}
+          onclick={() => chatMode = 'ollama'}
+        >
+          Ollama
+        </button>
+        <button
+          class="mode-btn"
+          class:active={chatMode === 'claude'}
+          onclick={() => chatMode = 'claude'}
+        >
+          Claude Agent
+        </button>
+      </div>
       {#if $sessionFocus && Object.keys($sessionFocus).length > 0}
         <span class="focus-badge">
           Focus: {Object.entries($sessionFocus).map(([k, v]) => `${k}:${v}`).join(', ')}
@@ -92,75 +118,81 @@
     </div>
   {/if}
 
-  <div class="chat-layout" class:with-context={$showContextPanel}>
-    <main class="chat-main">
-      <div class="messages-container" bind:this={messagesContainer}>
-        {#if $chatMessages.length === 0}
-          <div class="empty-state">
-            <div class="empty-icon">~</div>
-            <h2>Start a conversation</h2>
-            <p>
-              Ask questions about your memories, explore patterns, or use
-              commands and mentions to control context.
-            </p>
-            <div class="quick-commands">
-              <p class="commands-title">Try these:</p>
-              <div class="command-chips">
-                <button class="command-chip" onclick={() => handleSend('/help')}>/help</button>
-                <button class="command-chip" onclick={() => handleSend('/stats')}>/stats</button>
-                <button class="command-chip" onclick={() => handleSend('/recent 5')}>/recent</button>
-                <button class="command-chip" onclick={() => handleSend('/people')}>/people</button>
-              </div>
-              <div class="mention-examples">
-                <p class="commands-hint">@ mentions attach context to your message:</p>
-                <code>@person:name</code>
-                <code>@layer:relational</code>
-                <code>@toxic</code>
-                <code>@recent</code>
+  <div class="chat-layout" class:with-context={$showContextPanel} class:agent-mode={chatMode === 'claude'}>
+    {#if chatMode === 'claude'}
+      <main class="chat-main agent-container">
+        <AgentPanel />
+      </main>
+    {:else}
+      <main class="chat-main">
+        <div class="messages-container" bind:this={messagesContainer}>
+          {#if $chatMessages.length === 0}
+            <div class="empty-state">
+              <div class="empty-icon">~</div>
+              <h2>Start a conversation</h2>
+              <p>
+                Ask questions about your memories, explore patterns, or use
+                commands and mentions to control context.
+              </p>
+              <div class="quick-commands">
+                <p class="commands-title">Try these:</p>
+                <div class="command-chips">
+                  <button class="command-chip" onclick={() => handleSend('/help')}>/help</button>
+                  <button class="command-chip" onclick={() => handleSend('/stats')}>/stats</button>
+                  <button class="command-chip" onclick={() => handleSend('/recent 5')}>/recent</button>
+                  <button class="command-chip" onclick={() => handleSend('/people')}>/people</button>
+                </div>
+                <div class="mention-examples">
+                  <p class="commands-hint">@ mentions attach context to your message:</p>
+                  <code>@person:name</code>
+                  <code>@layer:relational</code>
+                  <code>@toxic</code>
+                  <code>@recent</code>
+                </div>
               </div>
             </div>
-          </div>
-        {:else}
-          {#each $chatMessages as message}
-            <ChatMessage
-              role={message.role}
-              content={message.content}
-              timestamp={message.timestamp}
-              type={message.type}
-            />
-          {/each}
-        {/if}
+          {:else}
+            {#each $chatMessages as message}
+              <ChatMessage
+                role={message.role}
+                content={message.content}
+                timestamp={message.timestamp}
+                type={message.type}
+              />
+            {/each}
+          {/if}
 
-        {#if $chatLoading}
-          <div class="loading-indicator">
-            <span class="loading-dot"></span>
-            <span class="loading-dot"></span>
-            <span class="loading-dot"></span>
-          </div>
-        {/if}
+          {#if $chatLoading}
+            <div class="loading-indicator">
+              <span class="loading-dot"></span>
+              <span class="loading-dot"></span>
+              <span class="loading-dot"></span>
+            </div>
+          {/if}
 
-        {#if $chatError}
-          <div class="error-message">
-            {$chatError}
-          </div>
-        {/if}
-      </div>
+          {#if $chatError}
+            <div class="error-message">
+              {$chatError}
+            </div>
+          {/if}
+        </div>
 
-      <div class="input-area">
-        <ChatInput
-          disabled={$chatLoading || !$chatAvailable}
-          placeholder={$chatAvailable ? 'Type / for commands, @ for context mentions...' : 'Chat unavailable'}
-          onsubmit={handleSend}
-        />
+        <div class="input-area">
+          <ChatInput
+            disabled={$chatLoading || !$chatAvailable}
+            placeholder={$chatAvailable ? 'Type / for commands, @ for context mentions...' : 'Chat unavailable'}
+            onsubmit={handleSend}
+          />
 
-        {#if contextDisplay}
-          <div class="context-info">
-            <span>Context: {contextDisplay}</span>
-            <span class="context-health">Pool: {$lastContext?.pool_health || 'unknown'}</span>
-          </div>
-        {/if}
-      </div>
-    </main>
+          {#if contextDisplay}
+            <div class="context-info">
+              <span>Context: {contextDisplay}</span>
+              <span class="context-health">Pool: {$lastContext?.pool_health || 'unknown'}</span>
+            </div>
+          {/if}
+        </div>
+      </main>
+    {/if}
 
     {#if $showContextPanel}
       <aside class="context-sidebar">
@@ -280,6 +312,34 @@
     color: var(--glow-coral);
   }
 
+  .mode-toggle {
+    display: flex;
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .mode-btn {
+    padding: var(--space-2) var(--space-3);
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .mode-btn:hover {
+    color: var(--text-primary);
+    background: var(--surface-2);
+  }
+
+  .mode-btn.active {
+    background: var(--glow-cyan);
+    color: var(--void-0);
+  }
+
   .status-banner {
     display: flex;
     align-items: center;
@@ -315,6 +375,14 @@
 
   .chat-layout.with-context {
     grid-template-columns: 1fr 400px;
+  }
+
+  .chat-layout.agent-mode {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-main.agent-container {
+    height: 100%;
   }
 
   .chat-main {
