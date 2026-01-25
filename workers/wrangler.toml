@@ -6,7 +6,7 @@ compatibility_date = "2024-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "memory-pool-db"
-database_id = "" # Fill in after running: wrangler d1 create memory-pool-db
+database_id = "b775ddff-0620-48e8-a1d5-0f193b6097b2" # Fill in after running: wrangler d1 create memory-pool-db
 
 # CORS headers for frontend
 [vars]

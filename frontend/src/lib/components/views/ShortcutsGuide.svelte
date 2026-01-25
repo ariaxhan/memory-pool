@@ -17,6 +17,16 @@
 			{ keys: ['R'], desc: 'Refresh data' },
 			{ keys: ['C'], desc: 'Toggle currents (Water)' },
 		]},
+		{ section: 'Depth View', items: [
+			{ keys: ['Arrow'], desc: 'Scroll pool (50px)' },
+			{ keys: ['Shift', '+', 'Arrow'], desc: 'Fast scroll (200px)' },
+			{ keys: ['/'], desc: 'Activate oracle' },
+		]},
+		{ section: 'Chat', items: [
+			{ keys: ['Enter'], desc: 'Submit message' },
+			{ keys: ['Shift', '+', 'Enter'], desc: 'New line' },
+			{ keys: ['Tab'], desc: 'Select suggestion' },
+		]},
 		{ section: 'Mouse', items: [
 			{ keys: ['Click'], desc: 'Select item' },
 			{ keys: ['Scroll'], desc: 'Dive/rise (Water)' },
