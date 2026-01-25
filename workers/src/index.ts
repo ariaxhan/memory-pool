@@ -33,7 +33,12 @@ app.use('*', async (c, next) => {
 
 // Health check
 app.get('/api/health', (c) => {
-  return c.json({ status: 'alive', pool: 'breathing' })
+  return c.json({
+    status: 'alive',
+    pool: 'breathing',
+    version: '1.0.1',
+    features: ['matter', 'synthesis', 'pool', 'chat', 'config']
+  })
 })
 
 // Mount routes
