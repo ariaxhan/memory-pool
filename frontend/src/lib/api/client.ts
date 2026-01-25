@@ -2,7 +2,8 @@
  * API client for Synthesis Pool backend
  */
 
-const API_BASE = '/api';
+// Use environment variable or fallback to Workers URL
+const API_BASE = import.meta.env.PUBLIC_API_URL || 'https://memory-pool-api.ariaxhan.workers.dev/api';
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const url = `${API_BASE}${endpoint}`;
