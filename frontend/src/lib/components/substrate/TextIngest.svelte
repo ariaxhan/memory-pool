@@ -188,10 +188,10 @@
   }
 
   /**
-   * Auto-name all entries using browser-side LLM
-   * Generates evocative 2-5 word names and places them in the layers field
+   * Auto-classify all entries using browser-side LLM
+   * Generates name, toxicity, nutrient_density, tags, decay_state
    */
-  async function handleAutoName() {
+  async function handleAutoClassify() {
     if (!llmReady || entries.length === 0) return;
 
     isAutoNaming = true;
@@ -203,17 +203,23 @@
 
       for (let i = 0; i < total; i++) {
         const entry = updatedEntries[i];
-        // Only generate if layers is empty or generic
-        if (!entry.layers || entry.layers === 'unprocessed' || entry.layers.length < 3) {
-          const name = await llm.generateMemoryName(entry.raw);
-          updatedEntries[i] = { ...entry, layers: name };
-        }
+        const classification = await llm.classifyAll(entry.raw);
+
+        updatedEntries[i] = {
+          ...entry,
+          layers: classification.name,
+          toxicity: classification.toxicity,
+          nutrient_density: classification.nutrient_density,
+          tags: classification.tags,
+          decay_state: classification.decay_state
+        };
+
         autoNameProgress = Math.round(((i + 1) / total) * 100);
       }
 
       entries = updatedEntries;
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Auto-naming failed';
+      error = e instanceof Error ? e.message : 'Auto-classification failed';
     } finally {
       isAutoNaming = false;
       autoNameProgress = 0;
@@ -221,14 +227,22 @@
   }
 
   /**
-   * Auto-name a single entry
+   * Auto-classify a single entry
    */
-  async function handleAutoNameSingle(index: number) {
+  async function handleAutoClassifySingle(index: number) {
     if (!llmReady) return;
 
     const entry = entries[index];
-    const name = await llm.generateMemoryName(entry.raw);
-    entries = entries.map((e, i) => i === index ? { ...e, layers: name } : e);
+    const classification = await llm.classifyAll(entry.raw);
+
+    entries = entries.map((e, i) => i === index ? {
+      ...e,
+      layers: classification.name,
+      toxicity: classification.toxicity,
+      nutrient_density: classification.nutrient_density,
+      tags: classification.tags,
+      decay_state: classification.decay_state
+    } : e);
   }
 </script>
 
@@ -363,13 +377,13 @@
         {#if llmReady}
           <button
             class="btn-autoname"
-            onclick={handleAutoName}
+            onclick={handleAutoClassify}
             disabled={isAutoNaming || entries.length === 0}
           >
             {#if isAutoNaming}
-              Naming... {autoNameProgress}%
+              Classifying... {autoNameProgress}%
             {:else}
-              Auto-Name All
+              Auto-Classify All
             {/if}
           </button>
         {:else if llmStatus !== 'idle'}

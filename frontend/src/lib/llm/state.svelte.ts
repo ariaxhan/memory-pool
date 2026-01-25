@@ -188,6 +188,115 @@ async function analyzeForOracle(mode: OracleMode, context: OracleContext): Promi
 }
 
 /**
+ * Classify toxicity level (0-5)
+ */
+async function classifyToxicity(rawText: string): Promise<number> {
+	if (_status !== 'ready') {
+		return prompts.fallbacks.classifyToxicity(rawText);
+	}
+
+	try {
+		const prompt = prompts.classifyToxicity(rawText);
+		const result = await generate(prompt, 5);
+		const num = parseInt(result.trim(), 10);
+		return isNaN(num) ? prompts.fallbacks.classifyToxicity(rawText) : Math.min(5, Math.max(0, num));
+	} catch {
+		return prompts.fallbacks.classifyToxicity(rawText);
+	}
+}
+
+/**
+ * Classify nutrient density (0-5)
+ */
+async function classifyNutrientDensity(rawText: string): Promise<number> {
+	if (_status !== 'ready') {
+		return prompts.fallbacks.classifyNutrientDensity(rawText);
+	}
+
+	try {
+		const prompt = prompts.classifyNutrientDensity(rawText);
+		const result = await generate(prompt, 5);
+		const num = parseInt(result.trim(), 10);
+		return isNaN(num) ? prompts.fallbacks.classifyNutrientDensity(rawText) : Math.min(5, Math.max(0, num));
+	} catch {
+		return prompts.fallbacks.classifyNutrientDensity(rawText);
+	}
+}
+
+/**
+ * Suggest tags for content
+ */
+async function suggestTags(rawText: string): Promise<string> {
+	if (_status !== 'ready') {
+		return prompts.fallbacks.suggestTags(rawText);
+	}
+
+	try {
+		const prompt = prompts.suggestTags(rawText);
+		const result = await generate(prompt, 30);
+		return result.trim() || prompts.fallbacks.suggestTags(rawText);
+	} catch {
+		return prompts.fallbacks.suggestTags(rawText);
+	}
+}
+
+/**
+ * Suggest decay state
+ */
+async function suggestDecayState(rawText: string, ageHint?: string): Promise<string> {
+	if (_status !== 'ready') {
+		return prompts.fallbacks.suggestDecayState();
+	}
+
+	try {
+		const prompt = prompts.suggestDecayState(rawText, ageHint);
+		const result = await generate(prompt, 10);
+		const state = result.trim().toLowerCase();
+		const valid = ['fresh', 'stable', 'fading', 'composting', 'archived'];
+		return valid.includes(state) ? state : prompts.fallbacks.suggestDecayState();
+	} catch {
+		return prompts.fallbacks.suggestDecayState();
+	}
+}
+
+/**
+ * Classify all attributes in one call (most efficient)
+ */
+async function classifyAll(rawText: string): Promise<{
+	toxicity: number;
+	nutrient_density: number;
+	tags: string;
+	decay_state: string;
+	name: string;
+}> {
+	if (_status !== 'ready') {
+		return prompts.fallbacks.classifyAll(rawText);
+	}
+
+	try {
+		const prompt = prompts.classifyAll(rawText);
+		const result = await generate(prompt, 150);
+
+		// Try to parse JSON from result
+		const jsonMatch = result.match(/\{[\s\S]*\}/);
+		if (!jsonMatch) {
+			return prompts.fallbacks.classifyAll(rawText);
+		}
+
+		const parsed = JSON.parse(jsonMatch[0]);
+		return {
+			toxicity: Math.min(5, Math.max(0, Number(parsed.toxicity) || 0)),
+			nutrient_density: Math.min(5, Math.max(0, Number(parsed.nutrient_density) || 0)),
+			tags: String(parsed.tags || ''),
+			decay_state: parsed.decay_state || 'stable',
+			name: String(parsed.name || prompts.fallbacks.memoryName(rawText))
+		};
+	} catch {
+		return prompts.fallbacks.classifyAll(rawText);
+	}
+}
+
+/**
  * Reset the LLM state
  */
 function reset(): void {
@@ -235,5 +344,12 @@ export const llm = {
 	generatePoolReaction,
 	generateSynthesisDescription,
 	analyzeForOracle,
-	reset
+	reset,
+
+	// Classification actions
+	classifyToxicity,
+	classifyNutrientDensity,
+	suggestTags,
+	suggestDecayState,
+	classifyAll
 };

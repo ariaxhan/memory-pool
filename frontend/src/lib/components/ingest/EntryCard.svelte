@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { llm } from '$lib/llm';
+
   interface MemoryEntry {
     timestamp_actual: string;
     timestamp_confidence: string;
@@ -26,6 +28,8 @@
   } = $props();
 
   let isExpanded = $state(true);
+  let isClassifying = $state(false);
+  let llmReady = $derived(llm.isReady);
 
   const sourceTypes = [
     'journal',
@@ -63,6 +67,25 @@
   function hasLayer(layer: string): boolean {
     return entry.layers.split('|').includes(layer);
   }
+
+  async function handleClassify() {
+    if (!llmReady || isClassifying) return;
+
+    isClassifying = true;
+    try {
+      const classification = await llm.classifyAll(entry.raw);
+      onUpdate(index, {
+        ...entry,
+        layers: classification.name,
+        toxicity: classification.toxicity,
+        nutrient_density: classification.nutrient_density,
+        tags: classification.tags,
+        decay_state: classification.decay_state
+      });
+    } finally {
+      isClassifying = false;
+    }
+  }
 </script>
 
 <div class="entry-card">
@@ -72,6 +95,16 @@
     </button>
     <span class="entry-index">Entry {index + 1}</span>
     <span class="entry-preview">{entry.raw.slice(0, 60)}...</span>
+    {#if llmReady}
+      <button
+        class="classify-btn"
+        onclick={handleClassify}
+        disabled={isClassifying}
+        title="Auto-classify with AI"
+      >
+        {isClassifying ? '...' : 'AI'}
+      </button>
+    {/if}
     <button class="remove-btn" onclick={() => onRemove(index)} title="Remove entry">
       x
     </button>
@@ -257,6 +290,27 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .classify-btn {
+    padding: var(--space-1) var(--space-2);
+    background: transparent;
+    border: 1px solid var(--glow-violet);
+    border-radius: var(--radius-sm);
+    color: var(--glow-violet);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .classify-btn:hover:not(:disabled) {
+    background: rgba(167, 139, 250, 0.15);
+  }
+
+  .classify-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
   }
 
   .remove-btn {

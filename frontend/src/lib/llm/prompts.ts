@@ -137,6 +137,93 @@ function buildContextString(context: OracleContext): string {
 	return parts.join('\n');
 }
 
+// -----------------------------------------------------------------------------
+// Classification Prompts
+// -----------------------------------------------------------------------------
+
+/**
+ * Classify toxicity level of memory content (0-5 scale)
+ * Toxicity = harmful, negative, draining content
+ */
+export function classifyToxicity(raw: string): string {
+	const truncated = raw.slice(0, 500);
+	return `Rate the toxicity of this memory on a scale of 0-5.
+Toxicity means: harmful patterns, negative self-talk, draining emotions, conflict, anxiety.
+0 = neutral/positive, 5 = highly toxic/harmful.
+
+Memory: "${truncated}"
+
+Respond with ONLY a single number 0-5:`;
+}
+
+/**
+ * Classify nutrient density of memory content (0-5 scale)
+ * Nutrient density = insight value, learning potential, meaningful content
+ */
+export function classifyNutrientDensity(raw: string): string {
+	const truncated = raw.slice(0, 500);
+	return `Rate the nutrient density of this memory on a scale of 0-5.
+Nutrient density means: insight value, learning potential, meaningful connections, wisdom.
+0 = empty/mundane, 5 = rich with insights and meaning.
+
+Memory: "${truncated}"
+
+Respond with ONLY a single number 0-5:`;
+}
+
+/**
+ * Suggest tags for memory content
+ */
+export function suggestTags(raw: string): string {
+	const truncated = raw.slice(0, 500);
+	return `Extract 3-5 topic tags from this memory.
+Tags should be single words or short phrases, lowercase, comma-separated.
+Focus on themes, emotions, subjects, and contexts.
+
+Memory: "${truncated}"
+
+Tags (comma-separated):`;
+}
+
+/**
+ * Suggest decay state based on content and context
+ */
+export function suggestDecayState(raw: string, ageHint?: string): string {
+	const truncated = raw.slice(0, 400);
+	const ageContext = ageHint ? `\nAge context: ${ageHint}` : '';
+	return `Suggest a decay state for this memory.
+Options: fresh (recent/vivid), stable (preserved/relevant), fading (losing detail), composting (transforming), archived (distant but stored).
+${ageContext}
+Memory: "${truncated}"
+
+Respond with ONLY one word (fresh/stable/fading/composting/archived):`;
+}
+
+/**
+ * Classify all attributes in a single call (more efficient)
+ * Returns JSON with all classifications
+ */
+export function classifyAll(raw: string): string {
+	const truncated = raw.slice(0, 600);
+	return `Analyze this memory and provide classifications in JSON format.
+No explanations, just the JSON object.
+
+Memory: "${truncated}"
+
+Respond with ONLY valid JSON:
+{
+  "toxicity": <0-5 number>,
+  "nutrient_density": <0-5 number>,
+  "tags": "<comma-separated tags>",
+  "decay_state": "<fresh|stable|fading|composting|archived>",
+  "name": "<2-5 word evocative name>"
+}`;
+}
+
+// -----------------------------------------------------------------------------
+// Fallback Templates
+// -----------------------------------------------------------------------------
+
 /**
  * Fallback templates when LLM is unavailable
  */
@@ -195,5 +282,65 @@ export const fallbacks = {
 			temporal: 'The flow of time through these memories reveals its own rhythm.'
 		};
 		return responses[mode];
+	},
+
+	/**
+	 * Fallback toxicity based on simple keyword analysis
+	 */
+	classifyToxicity(raw: string): number {
+		const toxicKeywords = ['hate', 'angry', 'frustrated', 'anxious', 'depressed', 'failed', 'hurt', 'pain', 'stress', 'fear', 'worry', 'conflict'];
+		const lowered = raw.toLowerCase();
+		const matches = toxicKeywords.filter(k => lowered.includes(k)).length;
+		return Math.min(5, Math.round(matches * 1.5));
+	},
+
+	/**
+	 * Fallback nutrient density based on simple analysis
+	 */
+	classifyNutrientDensity(raw: string): number {
+		const nutrientKeywords = ['learned', 'realized', 'insight', 'understand', 'discovered', 'growth', 'connection', 'meaning', 'important', 'remember', 'grateful', 'love'];
+		const lowered = raw.toLowerCase();
+		const matches = nutrientKeywords.filter(k => lowered.includes(k)).length;
+		const lengthBonus = raw.length > 200 ? 1 : 0;
+		return Math.min(5, Math.round(matches * 1.2) + lengthBonus);
+	},
+
+	/**
+	 * Fallback tags extraction
+	 */
+	suggestTags(raw: string): string {
+		const words = raw
+			.toLowerCase()
+			.replace(/[^\w\s]/g, '')
+			.split(/\s+/)
+			.filter(w => w.length > 4);
+		const unique = [...new Set(words)].slice(0, 5);
+		return unique.join(', ') || 'untagged';
+	},
+
+	/**
+	 * Fallback decay state
+	 */
+	suggestDecayState(): string {
+		return 'stable';
+	},
+
+	/**
+	 * Fallback for classifyAll
+	 */
+	classifyAll(raw: string): {
+		toxicity: number;
+		nutrient_density: number;
+		tags: string;
+		decay_state: string;
+		name: string;
+	} {
+		return {
+			toxicity: fallbacks.classifyToxicity(raw),
+			nutrient_density: fallbacks.classifyNutrientDensity(raw),
+			tags: fallbacks.suggestTags(raw),
+			decay_state: fallbacks.suggestDecayState(),
+			name: fallbacks.memoryName(raw)
+		};
 	}
 };
