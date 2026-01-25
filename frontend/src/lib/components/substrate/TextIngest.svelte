@@ -4,6 +4,8 @@
   import ContextPreview from '$lib/components/ingest/ContextPreview.svelte';
   import EntryCard from '$lib/components/ingest/EntryCard.svelte';
   import PatternAlerts from '$lib/components/ingest/PatternAlerts.svelte';
+  import { llm } from '$lib/llm';
+  import LLMStatus from '$lib/components/llm/LLMStatus.svelte';
 
   interface MemoryEntry {
     timestamp_actual: string;
@@ -57,6 +59,12 @@
   });
   let savedIds = $state<string[]>([]);
   let saveErrors = $state<Array<{ index: number; error: string }>>([]);
+
+  // Auto-naming state
+  let isAutoNaming = $state(false);
+  let autoNameProgress = $state(0);
+  let llmStatus = $derived(llm.status);
+  let llmReady = $derived(llm.isReady);
 
   const sourceTypes = [
     { value: '', label: 'Auto-detect' },
@@ -178,6 +186,50 @@
     error = null;
     stage = 'input';
   }
+
+  /**
+   * Auto-name all entries using browser-side LLM
+   * Generates evocative 2-5 word names and places them in the layers field
+   */
+  async function handleAutoName() {
+    if (!llmReady || entries.length === 0) return;
+
+    isAutoNaming = true;
+    autoNameProgress = 0;
+
+    try {
+      const total = entries.length;
+      const updatedEntries = [...entries];
+
+      for (let i = 0; i < total; i++) {
+        const entry = updatedEntries[i];
+        // Only generate if layers is empty or generic
+        if (!entry.layers || entry.layers === 'unprocessed' || entry.layers.length < 3) {
+          const name = await llm.generateMemoryName(entry.raw);
+          updatedEntries[i] = { ...entry, layers: name };
+        }
+        autoNameProgress = Math.round(((i + 1) / total) * 100);
+      }
+
+      entries = updatedEntries;
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Auto-naming failed';
+    } finally {
+      isAutoNaming = false;
+      autoNameProgress = 0;
+    }
+  }
+
+  /**
+   * Auto-name a single entry
+   */
+  async function handleAutoNameSingle(index: number) {
+    if (!llmReady) return;
+
+    const entry = entries[index];
+    const name = await llm.generateMemoryName(entry.raw);
+    entries = entries.map((e, i) => i === index ? { ...e, layers: name } : e);
+  }
 </script>
 
 <div class="text-ingest">
@@ -232,14 +284,28 @@
         </div>
       </div>
 
-      <div class="input-actions">
-        <button
-          class="btn-primary"
-          onclick={handleAnalyze}
-          disabled={!rawText.trim() || !isAvailable}
-        >
-          Retrieve Context
-        </button>
+      <div class="input-footer">
+        <div class="llm-indicator">
+          {#if llmStatus === 'idle'}
+            <button
+              class="btn-enable-llm"
+              onclick={() => llm.initialize()}
+            >
+              Enable Auto-Naming
+            </button>
+          {:else}
+            <LLMStatus />
+          {/if}
+        </div>
+        <div class="input-actions">
+          <button
+            class="btn-primary"
+            onclick={handleAnalyze}
+            disabled={!rawText.trim() || !isAvailable}
+          >
+            Retrieve Context
+          </button>
+        </div>
       </div>
     </div>
   {/if}
@@ -290,8 +356,27 @@
   {#if stage === 'preview'}
     <div class="preview-section">
       <div class="preview-header">
-        <h2>Extracted Entries ({entries.length})</h2>
-        <p class="muted">Review and edit before saving to pool</p>
+        <div class="preview-title">
+          <h2>Extracted Entries ({entries.length})</h2>
+          <p class="muted">Review and edit before saving to pool</p>
+        </div>
+        {#if llmReady}
+          <button
+            class="btn-autoname"
+            onclick={handleAutoName}
+            disabled={isAutoNaming || entries.length === 0}
+          >
+            {#if isAutoNaming}
+              Naming... {autoNameProgress}%
+            {:else}
+              Auto-Name All
+            {/if}
+          </button>
+        {:else if llmStatus !== 'idle'}
+          <div class="llm-badge">
+            <LLMStatus />
+          </div>
+        {/if}
       </div>
 
       <PatternAlerts patterns={patternAnalysis} />
@@ -494,6 +579,33 @@
     cursor: pointer;
   }
 
+  .input-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .llm-indicator {
+    flex-shrink: 0;
+  }
+
+  .btn-enable-llm {
+    padding: var(--space-1) var(--space-3);
+    background: transparent;
+    border: 1px dashed var(--border-subtle);
+    border-radius: var(--radius-lg);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+  }
+
+  .btn-enable-llm:hover {
+    border-color: var(--glow-violet);
+    color: var(--glow-violet);
+    background: rgba(167, 139, 250, 0.05);
+  }
+
   .input-actions {
     display: flex;
     justify-content: flex-end;
@@ -555,17 +667,51 @@
     gap: var(--space-6);
   }
 
-  .preview-header h2 {
+  .preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .preview-title h2 {
     margin: 0;
     font-size: var(--text-lg);
     font-weight: 500;
     color: var(--text-primary);
   }
 
-  .preview-header .muted {
+  .preview-title .muted {
     margin: var(--space-1) 0 0 0;
     font-size: var(--text-sm);
     color: var(--text-muted);
+  }
+
+  .btn-autoname {
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-1);
+    border: 1px solid var(--glow-violet);
+    border-radius: var(--radius-md);
+    color: var(--glow-violet);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-water);
+    white-space: nowrap;
+  }
+
+  .btn-autoname:hover:not(:disabled) {
+    background: rgba(167, 139, 250, 0.1);
+    border-color: var(--glow-violet);
+  }
+
+  .btn-autoname:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .llm-badge {
+    flex-shrink: 0;
   }
 
   .entries-list {
