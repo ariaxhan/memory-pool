@@ -14,6 +14,7 @@
 		cursorPosition = { x: 0, z: 0 },
 		showCurrents = false,
 		currents = [],
+		selectedId = null,
 		onselect
 	}: {
 		memories?: PoolMemory[];
@@ -22,6 +23,7 @@
 		cursorPosition?: { x: number; z: number };
 		showCurrents?: boolean;
 		currents?: Current[];
+		selectedId?: string | null;
 		onselect?: (id: string | null) => void;
 	} = $props();
 
@@ -47,7 +49,7 @@
 </T.Mesh>
 
 <Water {depth} {cursorPosition} />
-<MemoryParticles {memories} {onselect} />
+<MemoryParticles {memories} {selectedId} {onselect} />
 <Outputs {outputs} />
 <Currents {currents} visible={showCurrents} />
 

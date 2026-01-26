@@ -10,6 +10,7 @@
 		cursorPosition = { x: 0, z: 0 },
 		showCurrents = false,
 		people = [],
+		selectedId = null,
 		onselect
 	}: {
 		memories?: PoolMemory[];
@@ -18,6 +19,7 @@
 		cursorPosition?: { x: number; z: number };
 		showCurrents?: boolean;
 		people?: string[];
+		selectedId?: string | null;
 		onselect?: (id: string | null) => void;
 	} = $props();
 
@@ -42,6 +44,7 @@
 		{cursorPosition}
 		{showCurrents}
 		{currents}
+		{selectedId}
 		{onselect}
 	/>
 </Canvas>

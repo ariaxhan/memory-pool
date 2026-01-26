@@ -112,6 +112,10 @@
 		pool.selectedId = id;
 	}
 
+	let selectedMemory = $derived(
+		pool.selectedId ? memories.find(m => m.id === pool.selectedId) : null
+	);
+
 	onMount(() => {
 		loadData();
 	});
@@ -138,6 +142,7 @@
 			{cursorPosition}
 			{showCurrents}
 			{people}
+			selectedId={pool.selectedId}
 			onselect={handleSelect}
 		/>
 
@@ -163,6 +168,76 @@
 			<span>{memories.length} memories</span>
 			<span>{outputs.length} outputs</span>
 		</div>
+
+		<!-- Detail Panel -->
+		{#if selectedMemory}
+			<aside class="detail-panel animate-slide-in">
+				<div class="panel-header">
+					<span class="panel-title">Memory Detail</span>
+					<button class="close-btn" onclick={() => handleSelect(null)} title="Close (Esc)">
+						✕
+					</button>
+				</div>
+				<div class="panel-content">
+					<div class="detail-id mono">{selectedMemory.id}</div>
+					<div class="detail-timestamp">{selectedMemory.timestamp.toLocaleString()}</div>
+
+					<div class="detail-text">{selectedMemory.raw}</div>
+
+					<div class="detail-section">
+						<label>Layers</label>
+						<div class="detail-tags">
+							{#each selectedMemory.layers as layer}
+								<span class="tag">{layer}</span>
+							{/each}
+						</div>
+					</div>
+
+					{#if selectedMemory.tags.length > 0}
+						<div class="detail-section">
+							<label>Tags</label>
+							<div class="detail-tags">
+								{#each selectedMemory.tags as tag}
+									<span class="tag tag-cyan">{tag}</span>
+								{/each}
+							</div>
+						</div>
+					{/if}
+
+					<div class="detail-section">
+						<label>Metrics</label>
+						<div class="metrics">
+							<div class="metric">
+								<span class="metric-label">Toxicity</span>
+								<div class="metric-bar">
+									<div class="metric-fill toxicity" style="width: {selectedMemory.toxicity * 100}%"></div>
+								</div>
+								<span class="metric-value">{Math.round(selectedMemory.toxicity * 5)}/5</span>
+							</div>
+							<div class="metric">
+								<span class="metric-label">Nutrient</span>
+								<div class="metric-bar">
+									<div class="metric-fill nutrient" style="width: {selectedMemory.nutrient * 100}%"></div>
+								</div>
+								<span class="metric-value">{Math.round(selectedMemory.nutrient * 5)}/5</span>
+							</div>
+						</div>
+					</div>
+
+					{#if selectedMemory.name}
+						<div class="detail-section">
+							<label>Name</label>
+							<div class="detail-name">{selectedMemory.name}</div>
+						</div>
+					{/if}
+
+					<div class="detail-section">
+						<label>Decay State</label>
+						<div class="detail-value">{selectedMemory.decayState}</div>
+					</div>
+				</div>
+			</aside>
+		{/if}
 	{/if}
 </div>
 
@@ -292,5 +367,197 @@
 		background: rgba(8, 11, 16, 0.6);
 		border-radius: var(--radius-sm);
 		backdrop-filter: blur(4px);
+	}
+
+	.detail-panel {
+		position: absolute;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		width: 400px;
+		background: rgba(8, 11, 16, 0.95);
+		border-left: 1px solid var(--border-visible);
+		display: flex;
+		flex-direction: column;
+		z-index: 20;
+		backdrop-filter: blur(12px);
+	}
+
+	@keyframes slide-in {
+		from {
+			transform: translateX(100%);
+		}
+		to {
+			transform: translateX(0);
+		}
+	}
+
+	.animate-slide-in {
+		animation: slide-in 0.3s var(--ease-water);
+	}
+
+	.panel-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: var(--space-4);
+		border-bottom: 1px solid var(--border-subtle);
+	}
+
+	.panel-title {
+		font-size: var(--text-sm);
+		font-weight: 500;
+		text-transform: uppercase;
+		letter-spacing: var(--tracking-wide);
+		color: var(--text-secondary);
+	}
+
+	.close-btn {
+		width: 32px;
+		height: 32px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: var(--surface-1);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-sm);
+		color: var(--text-secondary);
+		cursor: pointer;
+		transition: all var(--duration-fast) var(--ease-water);
+	}
+
+	.close-btn:hover {
+		background: var(--surface-2);
+		color: var(--text-primary);
+		border-color: var(--border-visible);
+	}
+
+	.panel-content {
+		flex: 1;
+		overflow-y: auto;
+		padding: var(--space-4);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+
+	.detail-id {
+		font-size: var(--text-xs);
+		color: var(--glow-cyan);
+		letter-spacing: var(--tracking-wide);
+	}
+
+	.detail-timestamp {
+		font-size: var(--text-xs);
+		color: var(--text-muted);
+		margin-top: calc(var(--space-1) * -1);
+	}
+
+	.detail-text {
+		font-size: var(--text-sm);
+		line-height: 1.6;
+		color: var(--text-primary);
+		padding: var(--space-3);
+		background: rgba(0, 0, 0, 0.3);
+		border-radius: var(--radius-md);
+		border-left: 2px solid var(--glow-cyan);
+	}
+
+	.detail-section {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+
+	.detail-section label {
+		font-size: var(--text-xs);
+		text-transform: uppercase;
+		letter-spacing: var(--tracking-wide);
+		color: var(--text-secondary);
+	}
+
+	.detail-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.tag {
+		padding: var(--space-1) var(--space-2);
+		background: var(--surface-2);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-sm);
+		font-size: var(--text-xs);
+		color: var(--text-primary);
+		text-transform: capitalize;
+	}
+
+	.tag-cyan {
+		background: rgba(92, 207, 230, 0.1);
+		border-color: rgba(92, 207, 230, 0.3);
+		color: var(--glow-cyan);
+	}
+
+	.metrics {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+
+	.metric {
+		display: grid;
+		grid-template-columns: 70px 1fr 50px;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.metric-label {
+		font-size: var(--text-xs);
+		color: var(--text-secondary);
+	}
+
+	.metric-bar {
+		height: 6px;
+		background: var(--surface-2);
+		border-radius: 3px;
+		overflow: hidden;
+	}
+
+	.metric-fill {
+		height: 100%;
+		transition: width var(--duration-normal) var(--ease-water);
+	}
+
+	.metric-fill.toxicity {
+		background: linear-gradient(90deg, var(--glow-amber), var(--glow-coral));
+	}
+
+	.metric-fill.nutrient {
+		background: linear-gradient(90deg, var(--glow-teal), var(--glow-cyan));
+	}
+
+	.metric-value {
+		font-size: var(--text-xs);
+		color: var(--text-primary);
+		text-align: right;
+		font-family: var(--font-mono);
+	}
+
+	.detail-name {
+		font-size: var(--text-sm);
+		color: var(--glow-amber);
+		font-style: italic;
+	}
+
+	.detail-value {
+		font-size: var(--text-sm);
+		color: var(--text-primary);
+		text-transform: capitalize;
+	}
+
+	@media (max-width: 768px) {
+		.detail-panel {
+			width: 100%;
+		}
 	}
 </style>
