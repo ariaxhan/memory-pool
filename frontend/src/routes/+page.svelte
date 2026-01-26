@@ -37,7 +37,7 @@
     <div class="header-actions">
       <button
         class="btn btn-primary"
-        on:click={handleCreateSnapshot}
+        onclick={handleCreateSnapshot}
         disabled={$poolLoading}
         title="Create a new pool state snapshot"
       >
