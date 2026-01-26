@@ -21,10 +21,16 @@
     }
   }
 
-  onMount(() => {
-    fetchPoolState();
-    fetchPoolStats();
-    fetchMatter({ limit: 5 });
+  onMount(async () => {
+    try {
+      await Promise.all([
+        fetchPoolState().catch(err => console.error('Pool state fetch failed:', err)),
+        fetchPoolStats().catch(err => console.error('Pool stats fetch failed:', err)),
+        fetchMatter({ limit: 5 }).catch(err => console.error('Matter fetch failed:', err))
+      ]);
+    } catch (err) {
+      console.error('Failed to load observe page data:', err);
+    }
   });
 </script>
 
