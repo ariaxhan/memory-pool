@@ -931,5 +931,45 @@ export const api = {
 
   async completeSetup(): Promise<{ setup_complete: boolean; success: boolean }> {
     return request('/config/setup-complete', { method: 'POST' });
+  },
+
+  // Intelligence - Sparks, Pre-flights, Players, Engagement
+  async getSparks(status?: string): Promise<any[]> {
+    const query = status ? `?status=${status}` : '';
+    return request(`/sparks${query}`);
+  },
+
+  async getSparkById(id: string): Promise<any> {
+    return request(`/sparks/${id}`);
+  },
+
+  async getPreflights(sparkId?: string): Promise<any[]> {
+    const query = sparkId ? `?spark_id=${sparkId}` : '';
+    return request(`/preflights${query}`);
+  },
+
+  async getPreflightById(id: string): Promise<any> {
+    return request(`/preflights/${id}`);
+  },
+
+  async getPlayers(domain?: string): Promise<any[]> {
+    const query = domain ? `?domain=${domain}` : '';
+    return request(`/players${query}`);
+  },
+
+  async getPlayerById(id: string): Promise<any> {
+    return request(`/players/${id}`);
+  },
+
+  async trackEngagement(data: {
+    entity_type: string;
+    entity_id: string;
+    action: string;
+    rating?: number;
+  }): Promise<any> {
+    return request('/engagement', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
   }
 };
