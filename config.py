@@ -11,6 +11,9 @@ from typing import Optional, List
 CONFIG_DIR = Path(__file__).parent / "data"
 CONFIG_FILE = CONFIG_DIR / "user_config.json"
 
+# AgentDB location (CollabVault intelligence database)
+AGENTDB_PATH = "/Users/ariaxhan/Downloads/Vaults/CollabVault/_meta/agentdb.sqlite"
+
 # Default configuration
 DEFAULT_CONFIG = {
     "user_name": "",  # User's name for personalized prompts

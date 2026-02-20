@@ -22,7 +22,7 @@ logger = logging.getLogger("api")
 # Add parent directory to path to import existing modules
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from api.routes import matter, synthesis, pool, export, bacteria, predict, insights, chat, settings, vision, spotify, ingest, oracle, embeddings, config
+from api.routes import matter, synthesis, pool, export, bacteria, predict, insights, chat, settings, vision, spotify, ingest, oracle, embeddings, config, sparks, preflights, players, engagement
 from api.background import start_background_worker, stop_background_worker, get_worker_status
 
 
@@ -77,6 +77,12 @@ app.include_router(ingest.router, prefix="/api/ingest", tags=["ingest"])
 app.include_router(oracle.router, prefix="/api/oracle", tags=["oracle"])
 app.include_router(embeddings.router, prefix="/api/embeddings", tags=["embeddings"])
 app.include_router(config.router, prefix="/api/config", tags=["config"])
+
+# Intelligence API (CollabVault AgentDB)
+app.include_router(sparks.router, prefix="/api/sparks", tags=["intelligence"])
+app.include_router(preflights.router, prefix="/api/preflights", tags=["intelligence"])
+app.include_router(players.router, prefix="/api/players", tags=["intelligence"])
+app.include_router(engagement.router, prefix="/api/engagement", tags=["intelligence"])
 
 
 @app.get("/api/health")
